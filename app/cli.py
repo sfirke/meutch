@@ -1852,7 +1852,7 @@ def appraise(limit, dry_run):
         click.echo(f"Appraised: {summary.appraised}")
         click.echo(f"Failed: {summary.failed}")
         filled = impact_service.fill_pending_events()
-        click.echo(f"Impact events filled: {filled}")
+        click.echo(f"Impact events filled or re-priced: {filled}")
     click.echo(f"Up to date (skipped): {summary.skipped}")
 
 
@@ -1868,6 +1868,22 @@ def backfill_events(dry_run):
     click.echo(f"{prefix} {summary.loans} loan event(s), {summary.giveaways} giveaway event(s)")
     if not dry_run:
         click.echo(f"Filled immediately: {summary.filled}")
+
+
+@impact.command("reprice-events")
+@click.option(
+    "--dry-run", is_flag=True, help="Count events that would be re-priced; write nothing."
+)
+@with_appcontext
+def reprice_events(dry_run):
+    """Re-price impact events valued under a different item-appraiser policy."""
+    from app.services import impact_service
+
+    summary = impact_service.reprice_events(dry_run=dry_run)
+    prefix = "Dry run: would re-price" if dry_run else "Re-priced"
+    click.echo(f"{prefix} {summary.repriced} event(s); {summary.changed} with a new value")
+    if summary.failed:
+        click.echo(f"Could not re-price {summary.failed} event(s); see the log")
 
 
 if __name__ == "__main__":

@@ -10,13 +10,16 @@ from item_appraiser import (
     Appraisal,
     AppraisalError,
     Appraiser,
+    Condition,
+    FootprintCategory,
     Impact,
     Listing,
+    ResaleDemand,
     __version__,
 )
 from item_appraiser.climate import appraisal_giveaway_kg_co2e, appraisal_loan_kg_co2e
 from item_appraiser.policy import appraisal_buy_value, appraisal_loan_value
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import selectinload
 
@@ -132,23 +135,35 @@ def appraise_pending(limit: int, appraiser: Appraiser, dry_run: bool = False) ->
     return summary
 
 
-def fill_event(event: ImpactEvent, appraisal_row: ItemAppraisal) -> None:
-    """Copy the appraisal inputs onto the event and compute its savings."""
-    appraisal = appraisal_row.to_appraisal()
+def _savings(event: ImpactEvent, inputs: ItemAppraisal | ImpactEvent) -> tuple[float, float | None]:
+    """usd_saved and kg_co2e_avoided for the event as of when it happened, from appraisal
+    inputs stored on an ItemAppraisal or on the event itself (same column names)."""
+    category = inputs.footprint_category
+    appraisal = Appraisal(
+        new_price_usd=float(inputs.new_price_usd),
+        condition=Condition(inputs.condition),
+        resale_demand=ResaleDemand(inputs.resale_demand),
+        quantity=inputs.quantity,
+        footprint_category=FootprintCategory(category) if category is not None else None,
+        release_year=inputs.release_year,
+    )
+    as_of = event.occurred_at.astimezone(UTC).date()
     if event.kind == ImpactEvent.KIND_LOAN:
-        usd_saved = appraisal_loan_value(appraisal)
-        kg_co2e_avoided = appraisal_loan_kg_co2e(appraisal)
-    else:
-        usd_saved = appraisal_buy_value(appraisal)
-        kg_co2e_avoided = appraisal_giveaway_kg_co2e(appraisal)
+        return appraisal_loan_value(appraisal, as_of), appraisal_loan_kg_co2e(appraisal, as_of)
+    return appraisal_buy_value(appraisal, as_of), appraisal_giveaway_kg_co2e(appraisal, as_of)
+
+
+def fill_event(event: ImpactEvent, appraisal_row: ItemAppraisal) -> None:
+    """Copy the appraisal inputs onto the event and compute its savings as of when it happened."""
+    usd_saved, kg_co2e_avoided = _savings(event, appraisal_row)
     event.new_price_usd = appraisal_row.new_price_usd
     event.quantity = appraisal_row.quantity
     event.condition = appraisal_row.condition
     event.resale_demand = appraisal_row.resale_demand
     event.footprint_category = appraisal_row.footprint_category
+    event.release_year = appraisal_row.release_year
     event.model_version = appraisal_row.model_version
-    event.usd_saved = usd_saved
-    event.kg_co2e_avoided = kg_co2e_avoided
+    event.usd_saved, event.kg_co2e_avoided = usd_saved, kg_co2e_avoided
     event.policy_version = __version__
 
 
@@ -213,11 +228,20 @@ def _record_event(kind, item: Item, *, beneficiary_id, loan_request_id=None) -> 
 
 
 def fill_pending_events() -> int:
-    """Fill pending events whose item now has an appraisal; return how many."""
+    """Fill pending events whose item now has an appraisal, and re-price events whose
+    item was re-appraised by a different model or prompt; return how many.
+
+    An item edit keeps the same model_version, so it doesn't re-price past events.
+    """
     rows = (
         db.session.query(ImpactEvent, ItemAppraisal)
         .join(ItemAppraisal, ItemAppraisal.item_id == ImpactEvent.item_id)
-        .filter(ImpactEvent.usd_saved.is_(None))
+        .filter(
+            or_(
+                ImpactEvent.usd_saved.is_(None),
+                ImpactEvent.model_version != ItemAppraisal.model_version,
+            )
+        )
         .all()
     )
     filled = sum(_try_fill(event, appraisal_row) for event, appraisal_row in rows)
@@ -312,6 +336,42 @@ def backfill_events(dry_run: bool = False) -> BackfillSummary:
             summary.giveaways += 1
         summary.filled += event.usd_saved is not None
     db.session.commit()
+    return summary
+
+
+@dataclass
+class RepriceSummary:
+    repriced: int = 0
+    changed: int = 0
+    failed: int = 0
+    dry_run: bool = False
+
+
+def reprice_events(dry_run: bool = False) -> RepriceSummary:
+    """Recompute filled events valued under a different item-appraiser policy from their stored
+    inputs, so a policy-only upgrade reaches past events, including those for deleted items."""
+    summary = RepriceSummary(dry_run=dry_run)
+    events = ImpactEvent.query.filter(
+        ImpactEvent.usd_saved.isnot(None), ImpactEvent.policy_version != __version__
+    ).all()
+    for event in events:
+        try:
+            usd_saved, kg_co2e_avoided = _savings(event, event)
+        except Exception:  # pylint: disable=broad-exception-caught
+            logger.exception("Could not re-price impact event %s", event.id)
+            summary.failed += 1
+            continue
+        new = (
+            Decimal(str(usd_saved)),
+            None if kg_co2e_avoided is None else Decimal(str(kg_co2e_avoided)),
+        )
+        summary.repriced += 1
+        summary.changed += new != (event.usd_saved, event.kg_co2e_avoided)
+        if not dry_run:
+            event.usd_saved, event.kg_co2e_avoided = usd_saved, kg_co2e_avoided
+            event.policy_version = __version__
+    if not dry_run:
+        db.session.commit()
     return summary
 
 
