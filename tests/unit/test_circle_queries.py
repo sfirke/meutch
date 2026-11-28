@@ -116,6 +116,19 @@ def test_get_ordered_circle_members_sorts_admins_first_then_joined_at(app):
         ]
 
 
+def test_get_ordered_circle_members_breaks_joined_at_ties_by_user_id(app):
+    with app.app_context():
+        circle = CircleFactory()
+        members = [UserFactory() for _ in range(10)]
+        circle.members.extend(members)
+        db.session.commit()
+
+        ordered_members = get_ordered_circle_members(circle.id)
+
+        assert len({member.joined_at for member in ordered_members}) == 1
+        assert [member.User.id for member in ordered_members] == sorted(m.id for m in members)
+
+
 def test_get_listed_circles_excludes_secret_and_sorts_by_membership(app):
     with app.app_context():
         viewer = UserFactory()
