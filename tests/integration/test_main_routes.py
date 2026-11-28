@@ -661,7 +661,7 @@ class TestMainRoutes:
         response = client.get("/")
 
         assert response.status_code == 200
-        assert "How we estimate this" not in response.data.decode()
+        assert "How we estimate Meutch&rsquo;s impact" not in response.data.decode()
 
     def test_landing_page_shows_impact_totals(self, client, app, monkeypatch):
         monkeypatch.setattr(impact_service, "_landing_cache", None)
