@@ -16,8 +16,8 @@ from item_appraiser import (
     ResaleDemand,
     __version__,
 )
-from item_appraiser.climate import giveaway_kg_co2e, loan_kg_co2e, new_item_kg_co2e
-from item_appraiser.policy import buy_value, loan_value
+from item_appraiser.climate import appraisal_giveaway_kg_co2e, appraisal_loan_kg_co2e
+from item_appraiser.policy import appraisal_buy_value, appraisal_loan_value
 from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import selectinload
@@ -137,24 +137,19 @@ def appraise_pending(limit: int, appraiser: Appraiser, dry_run: bool = False) ->
 def _savings(event: ImpactEvent, inputs: ItemAppraisal | ImpactEvent) -> tuple[float, float | None]:
     """usd_saved and kg_co2e_avoided for the event as of when it happened, from appraisal
     inputs stored on an ItemAppraisal or on the event itself (same column names)."""
-    as_of = event.occurred_at.date()
-    new_price = float(inputs.new_price_usd)
-    condition = Condition(inputs.condition)
-    usd_saved = buy_value(
-        new_price, condition, ResaleDemand(inputs.resale_demand), inputs.release_year, as_of
+    category = inputs.footprint_category
+    appraisal = Appraisal(
+        new_price_usd=float(inputs.new_price_usd),
+        condition=Condition(inputs.condition),
+        resale_demand=ResaleDemand(inputs.resale_demand),
+        quantity=inputs.quantity,
+        footprint_category=FootprintCategory(category) if category is not None else None,
+        release_year=inputs.release_year,
     )
-    new_item_kg = None
-    if inputs.footprint_category is not None:
-        new_item_kg = new_item_kg_co2e(
-            new_price, FootprintCategory(inputs.footprint_category), inputs.quantity
-        )
+    as_of = event.occurred_at.date()
     if event.kind == ImpactEvent.KIND_LOAN:
-        usd_saved = loan_value(usd_saved)
-        if new_item_kg is not None:
-            return usd_saved, loan_kg_co2e(new_item_kg, inputs.release_year, as_of)
-    elif new_item_kg is not None:
-        return usd_saved, giveaway_kg_co2e(new_item_kg, condition, inputs.release_year, as_of)
-    return usd_saved, None
+        return appraisal_loan_value(appraisal, as_of), appraisal_loan_kg_co2e(appraisal, as_of)
+    return appraisal_buy_value(appraisal, as_of), appraisal_giveaway_kg_co2e(appraisal, as_of)
 
 
 def fill_event(event: ImpactEvent, appraisal_row: ItemAppraisal) -> None:
