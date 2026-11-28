@@ -323,7 +323,9 @@ def get_ordered_circle_members(circle_id):
         )
         .all()
     )
-    return sorted(members_info, key=lambda member: (not member.is_admin, member.joined_at))
+    return sorted(
+        members_info, key=lambda member: (not member.is_admin, member.joined_at, member.User.id)
+    )
 
 
 def get_paginated_circle_members(circle_id, page=1, per_page=20):
