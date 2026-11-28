@@ -2900,16 +2900,6 @@ footer::before {
     font-size: 0.6em;
 }
 
-.landing-impact-method {
-    max-width: 560px;
-    margin: 0 auto;
-}
-
-.landing-impact-method summary {
-    color: var(--teal-deep);
-    cursor: pointer;
-}
-
 /* --- How-It-Works steps --- */
 .landing-steps {
     position: relative;

@@ -670,11 +670,15 @@ class TestMainRoutes:
                 ImpactEventFactory(usd_saved=Decimal("10"), kg_co2e_avoided=Decimal("2"))
             db.session.commit()
 
-        text = re.sub(r"<[^>]+>", "", client.get("/").data.decode())
+        page = client.get("/").data.decode()
+        text = re.sub(r"<[^>]+>", "", page)
 
         assert "$100" in text
         assert "20 kg CO2e" in text
-        assert "How we estimate this" in text
+        assert (
+            'href="https://samfirke.com/2026/11/28/programmatically-estimating-the-value-of-lending-or-giving-away-anything/"'
+            in page
+        )
 
     def test_find_authenticated_user_pagination(self, client, app, auth_user):
         """Test that authenticated users get pagination controls on /find."""
