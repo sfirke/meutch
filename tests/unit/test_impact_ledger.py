@@ -383,6 +383,21 @@ class TestRepriceEvents:
             db.session.refresh(event)
             assert event.policy_version == item_appraiser.__version__
 
+    def test_skips_event_that_cannot_be_repriced(self, app):
+        with app.app_context():
+            past = datetime(2024, 6, 1, 12, tzinfo=UTC)
+            broken, _ = self._stale_old_phone_event(ImpactEvent.KIND_GIVEAWAY, past)
+            good, _ = self._stale_old_phone_event(ImpactEvent.KIND_GIVEAWAY, past)
+            broken.footprint_category = "retired category"
+            db.session.commit()
+
+            summary = impact_service.reprice_events()
+
+            assert (summary.repriced, summary.failed) == (1, 1)
+            db.session.expire_all()
+            assert broken.policy_version == "0.2.0"
+            assert good.policy_version == item_appraiser.__version__
+
     def test_dry_run_command_writes_nothing(self, app):
         with app.app_context():
             event, _ = self._stale_old_phone_event(

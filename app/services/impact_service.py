@@ -146,7 +146,7 @@ def _savings(event: ImpactEvent, inputs: ItemAppraisal | ImpactEvent) -> tuple[f
         footprint_category=FootprintCategory(category) if category is not None else None,
         release_year=inputs.release_year,
     )
-    as_of = event.occurred_at.date()
+    as_of = event.occurred_at.astimezone(UTC).date()
     if event.kind == ImpactEvent.KIND_LOAN:
         return appraisal_loan_value(appraisal, as_of), appraisal_loan_kg_co2e(appraisal, as_of)
     return appraisal_buy_value(appraisal, as_of), appraisal_giveaway_kg_co2e(appraisal, as_of)
@@ -342,18 +342,24 @@ def backfill_events(dry_run: bool = False) -> BackfillSummary:
 class RepriceSummary:
     repriced: int = 0
     changed: int = 0
+    failed: int = 0
     dry_run: bool = False
 
 
 def reprice_events(dry_run: bool = False) -> RepriceSummary:
-    """Recompute filled events valued under an older item-appraiser policy from their stored
+    """Recompute filled events valued under a different item-appraiser policy from their stored
     inputs, so a policy-only upgrade reaches past events, including those for deleted items."""
     summary = RepriceSummary(dry_run=dry_run)
     events = ImpactEvent.query.filter(
         ImpactEvent.usd_saved.isnot(None), ImpactEvent.policy_version != __version__
     ).all()
     for event in events:
-        usd_saved, kg_co2e_avoided = _savings(event, event)
+        try:
+            usd_saved, kg_co2e_avoided = _savings(event, event)
+        except Exception:  # pylint: disable=broad-exception-caught
+            logger.exception("Could not re-price impact event %s", event.id)
+            summary.failed += 1
+            continue
         new = (
             Decimal(str(usd_saved)),
             None if kg_co2e_avoided is None else Decimal(str(kg_co2e_avoided)),
