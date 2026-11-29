@@ -1550,20 +1550,27 @@ footer::before {
     border-bottom: none;
 }
 
-.conversation-row:hover,
 .conversation-row.conversation-unread,
 .conversation-row:has(.conv-checkbox:checked) {
     background-color: var(--teal-wash);
     color: inherit;
 }
 
+/* Touch screens keep :hover on the last row touched, which reads as unread. */
+@media (hover: hover) {
+    .conversation-row:hover {
+        background-color: var(--teal-wash);
+        color: inherit;
+    }
+
+    .conversation-row:hover .conv-name {
+        text-decoration: underline;
+    }
+}
+
 .conversation-row:has(.stretched-link:focus-visible) {
     outline: 2px solid var(--ink);
     outline-offset: -2px;
-}
-
-.conversation-row:hover .conv-name {
-    text-decoration: underline;
 }
 
 /* The avatar doubles as the row's checkbox, above the stretched link. */
