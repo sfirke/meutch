@@ -2,7 +2,9 @@
  * Messaging inbox — checkbox selection &amp; bulk action bar.
  *
  * Behaviour:
- *  - The "Select" button shows the checkboxes. Leaving select mode clears them.
+ *  - Each avatar is a checkbox. Checking one starts select mode, where a
+ *    click anywhere on a row toggles it; unchecking the last, the clear
+ *    button or Escape ends it. Shift-click selects a range.
  *  - "Select all" toggles every conversation checkbox on the page.
  *  - Changing any individual checkbox updates the bulk-action bar.
  *  - The bulk-action bar is sticky at the bottom of the viewport;
@@ -15,6 +17,7 @@
     'use strict';
 
     function init() {
+        var inbox = document.getElementById('inbox');
         var selectAll = document.getElementById('select-all');
         var checkboxes = document.querySelectorAll('.conversation-checkbox');
         var bulkBar = document.getElementById('bulk-action-bar');
@@ -29,7 +32,7 @@
         var markReadForm = document.getElementById('bulk-mark-read-form');
         var markUnreadForm = document.getElementById('bulk-mark-unread-form');
 
-        if (!checkboxes.length || !bulkBar) return;
+        if (!checkboxes.length || !bulkBar || !inbox) return;
 
         /**
          * Collect the values of all checked conversation checkboxes.
@@ -109,6 +112,12 @@
             var ids = getCheckedIds();
             var count = ids.length;
 
+            inbox.classList.toggle('inbox-selecting', count > 0);
+            if (selectAll) {
+                selectAll.checked = count === checkboxes.length;
+                selectAll.indeterminate = count > 0 && count < checkboxes.length;
+            }
+
             if (count > 0) {
                 bulkBar.classList.add('bulk-action-bar--visible');
                 if (selectedCount) selectedCount.textContent = count;
@@ -120,20 +129,9 @@
             }
         }
 
-        // Select mode: the checkboxes stay hidden until asked for.
-        var inbox = document.getElementById('inbox');
-        var selectToggle = document.getElementById('select-mode-toggle');
-        if (inbox && selectToggle) {
-            selectToggle.addEventListener('click', function () {
-                var selecting = inbox.classList.toggle('inbox-selecting');
-                selectToggle.textContent = selecting ? 'Cancel' : 'Select';
-                selectToggle.setAttribute('aria-pressed', selecting ? 'true' : 'false');
-                if (!selecting) {
-                    checkboxes.forEach(function (cb) { cb.checked = false; });
-                    if (selectAll) selectAll.checked = false;
-                    updateBulkBar();
-                }
-            });
+        function clearSelection() {
+            checkboxes.forEach(function (cb) { cb.checked = false; });
+            updateBulkBar();
         }
 
         // "Select all" checkbox
@@ -144,8 +142,45 @@
             });
         }
 
+        // Shift-click an avatar to set every row between it and the last one clicked.
+        var boxes = Array.prototype.slice.call(checkboxes);
+        var lastClicked = null;
         checkboxes.forEach(function (cb) {
+            cb.addEventListener('click', function (event) {
+                if (event.shiftKey && lastClicked && lastClicked !== cb) {
+                    var a = boxes.indexOf(lastClicked);
+                    var b = boxes.indexOf(cb);
+                    boxes.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(function (box) {
+                        box.checked = cb.checked;
+                    });
+                }
+                lastClicked = cb;
+            });
             cb.addEventListener('change', updateBulkBar);
+        });
+
+        // While selecting, a click on a row toggles it instead of opening it.
+        var list = document.querySelector('.conversation-list');
+        if (list) {
+            list.addEventListener('click', function (event) {
+                var link = event.target.closest('.stretched-link');
+                if (!link || !inbox.classList.contains('inbox-selecting')) return;
+                if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+                event.preventDefault();
+                var cb = link.closest('.conversation-row').querySelector('.conversation-checkbox');
+                cb.checked = !cb.checked;
+                lastClicked = cb;
+                updateBulkBar();
+            });
+        }
+
+        var clearButton = document.getElementById('bulk-clear');
+        if (clearButton) clearButton.addEventListener('click', clearSelection);
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && inbox.classList.contains('inbox-selecting')) {
+                clearSelection();
+            }
         });
     }
 

@@ -813,7 +813,8 @@ img[src$="/default_item_photo.png"] {
     background-color: var(--card-paper);
 }
 
-.form-check-input:checked {
+.form-check-input:checked,
+.form-check-input[type=checkbox]:indeterminate {
     background-color: var(--ink);
     border-color: var(--ink);
 }
@@ -1565,33 +1566,60 @@ footer::before {
     text-decoration: underline;
 }
 
-/* Checkboxes stay out of the way until the Select button shows them. */
-.conversation-row .conv-checkbox-hitbox,
-.inbox-toolbar__select {
-    display: none;
-}
-
-.inbox-selecting .conversation-row .conv-checkbox-hitbox {
+/* The avatar doubles as the row's checkbox, above the stretched link. */
+.conv-select {
     position: relative;
     z-index: 2;
     display: flex;
+    flex-shrink: 0;
+    margin: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    user-select: none;
+}
+
+.conv-select:has(:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+
+.conv-select__check {
+    position: absolute;
+    inset: 0;
+    display: none;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
-    width: 40px;
-    height: 40px;
-    margin-right: -0.5rem;
-    cursor: pointer;
+    border: var(--outline) solid var(--ink);
+    border-radius: 50%;
+    background: var(--paper);
+    color: var(--line);
+}
+
+@media (hover: hover) {
+    .conv-select:hover .conv-select__check {
+        display: flex;
+    }
+}
+
+.conv-select:has(:focus-visible) .conv-select__check,
+.inbox-selecting .conv-select__check {
+    display: flex;
+}
+
+.conv-select:has(:checked) .conv-select__check {
+    display: flex;
+    background: var(--ink);
+    color: var(--paper);
+}
+
+.inbox-toolbar__select {
+    display: none;
 }
 
 .inbox-selecting .inbox-toolbar__select {
     display: block;
     margin-bottom: 0;
     white-space: nowrap;
-}
-
-.conversation-row .conv-checkbox {
-    margin: 0;
 }
 
 .conversation-row .conv-body {
