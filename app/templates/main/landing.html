@@ -47,10 +47,12 @@
                 <p class="landing-impact-number mb-1">&asymp; ${{ "{:,}".format(landing_impact.usd) }}</p>
                 <p class="text-muted mb-0">saved by borrowing and rehoming instead of buying</p>
             </div>
+            {% if landing_impact.kg %}
             <div>
                 <p class="landing-impact-number mb-1">&asymp; {{ "{:,}".format(landing_impact.kg) }} <span class="landing-impact-unit">kg CO<sub>2</sub>e</span></p>
                 <p class="text-muted mb-0">of estimated avoided emissions</p>
             </div>
+            {% endif %}
         </div>
         <p class="text-muted mt-4 mb-0">
             <a href="https://samfirke.com/2026/11/28/programmatically-estimating-the-value-of-lending-or-giving-away-anything/" target="_blank" rel="noopener">How we estimate Meutch&rsquo;s impact</a>

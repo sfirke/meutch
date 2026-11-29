@@ -444,7 +444,12 @@ def landing_impact() -> LandingImpact | None:
     now = monotonic()
     if _landing_cache is not None and _landing_cache[0] > now:
         return _landing_cache[1]
-    totals = site_totals()
+    try:
+        totals = site_totals()
+    except SQLAlchemyError:
+        logger.exception("Could not load landing page impact totals")
+        db.session.rollback()
+        return _landing_cache[1] if _landing_cache is not None else None
     result = None
     if totals.event_count >= LANDING_MIN_EVENTS:
         result = LandingImpact(_round_for_display(totals.usd), _round_for_display(totals.kg))
