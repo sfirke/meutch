@@ -131,6 +131,7 @@
 
         function clearSelection() {
             checkboxes.forEach(function (cb) { cb.checked = false; });
+            lastClicked = null;
             updateBulkBar();
         }
 
@@ -138,23 +139,27 @@
         if (selectAll) {
             selectAll.addEventListener('change', function () {
                 checkboxes.forEach(function (cb) { cb.checked = selectAll.checked; });
+                lastClicked = null;
                 updateBulkBar();
             });
         }
 
-        // Shift-click an avatar to set every row between it and the last one clicked.
+        // Shift-click sets every row between this one and the last one clicked.
         var boxes = Array.prototype.slice.call(checkboxes);
         var lastClicked = null;
+        function pick(cb, shiftKey) {
+            if (shiftKey && lastClicked && lastClicked !== cb) {
+                var a = boxes.indexOf(lastClicked);
+                var b = boxes.indexOf(cb);
+                boxes.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(function (box) {
+                    box.checked = cb.checked;
+                });
+            }
+            lastClicked = cb;
+        }
         checkboxes.forEach(function (cb) {
             cb.addEventListener('click', function (event) {
-                if (event.shiftKey && lastClicked && lastClicked !== cb) {
-                    var a = boxes.indexOf(lastClicked);
-                    var b = boxes.indexOf(cb);
-                    boxes.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(function (box) {
-                        box.checked = cb.checked;
-                    });
-                }
-                lastClicked = cb;
+                pick(cb, event.shiftKey);
             });
             cb.addEventListener('change', updateBulkBar);
         });
@@ -165,11 +170,11 @@
             list.addEventListener('click', function (event) {
                 var link = event.target.closest('.stretched-link');
                 if (!link || !inbox.classList.contains('inbox-selecting')) return;
-                if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+                if (event.ctrlKey || event.metaKey) return;
                 event.preventDefault();
                 var cb = link.closest('.conversation-row').querySelector('.conversation-checkbox');
                 cb.checked = !cb.checked;
-                lastClicked = cb;
+                pick(cb, event.shiftKey);
                 updateBulkBar();
             });
         }
@@ -178,10 +183,15 @@
         if (clearButton) clearButton.addEventListener('click', clearSelection);
 
         document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape' && inbox.classList.contains('inbox-selecting')) {
-                clearSelection();
-            }
+            if (event.key !== 'Escape' || !inbox.classList.contains('inbox-selecting')) return;
+            // Leave an Escape that is closing a menu or dialog alone.
+            if (event.defaultPrevented || document.querySelector('.dropdown-menu.show, .modal.show')) return;
+            clearSelection();
         });
+
+        // The browser can restore ticked boxes on reload or back/forward.
+        updateBulkBar();
+        window.addEventListener('pageshow', updateBulkBar);
     }
 
     if (document.readyState === 'loading') {

@@ -1601,12 +1601,12 @@ footer::before {
     }
 }
 
-.conv-select:has(:focus-visible) .conv-select__check,
+.conv-checkbox:focus-visible ~ .conv-select__check,
 .inbox-selecting .conv-select__check {
     display: flex;
 }
 
-.conv-select:has(:checked) .conv-select__check {
+.conv-checkbox:checked ~ .conv-select__check {
     display: flex;
     background: var(--ink);
     color: var(--paper);
