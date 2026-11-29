@@ -12,6 +12,7 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 - The wording is simpler and consistent: sentence case everywhere, "Sign up" and "Log in", requests are "found" rather than "fulfilled", and giveaways no longer say "free", because everything on Meutch is free ([#597](https://github.com/sfirke/meutch/pull/597), [#600](https://github.com/sfirke/meutch/pull/600), [#603](https://github.com/sfirke/meutch/pull/603), [#607](https://github.com/sfirke/meutch/pull/607)).
 
 ### Features
+**Minor**:
 - The homepage now shows roughly how much money Meutch members have saved by borrowing and rehoming things instead of buying them, and the estimated emissions that avoided. The numbers are estimates made from each item's description and photos, and there's a link to a write-up of how they're worked out ([#617](https://github.com/sfirke/meutch/pull/617), [#620](https://github.com/sfirke/meutch/pull/620), [#623](https://github.com/sfirke/meutch/pull/623)).
 
 ### API development
