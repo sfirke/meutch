@@ -1550,8 +1550,7 @@ footer::before {
     border-bottom: none;
 }
 
-.conversation-row.conversation-unread,
-.conversation-row:has(.conv-checkbox:checked) {
+.conversation-row.conversation-unread {
     background-color: var(--teal-wash);
     color: inherit;
 }
@@ -1566,6 +1565,11 @@ footer::before {
     .conversation-row:hover .conv-name {
         text-decoration: underline;
     }
+}
+
+/* After unread and hover, so a selected row always looks selected. */
+.conversation-row:has(.conv-checkbox:checked) {
+    background-color: var(--tangerine-wash);
 }
 
 .conversation-row:has(.stretched-link:focus-visible) {
@@ -1583,6 +1587,13 @@ footer::before {
     border-radius: 50%;
     cursor: pointer;
     user-select: none;
+}
+
+/* Stretch the tap target over the row's left edge, past the avatar circle. */
+.conv-select::before {
+    content: "";
+    position: absolute;
+    inset: -1rem -0.425rem -1rem -1.125rem;
 }
 
 .conv-select:has(:focus-visible) {
