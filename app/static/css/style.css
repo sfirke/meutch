@@ -181,6 +181,12 @@ footer::before {
     background-color: var(--ink);
 }
 
+/* An open dropdown toggle (the account menu) keeps ink text; Bootstrap would give it the active color. */
+.navbar-nav .nav-link.show {
+    color: var(--ink);
+    background-color: var(--teal-wash);
+}
+
 .navbar-nav .nav-link .badge {
     border: var(--outline) solid var(--ink);
     padding: 0.1rem 0.45rem;
