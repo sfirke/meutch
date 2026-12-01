@@ -318,10 +318,20 @@ footer::before {
     box-sizing: content-box;
 }
 
+/* Mobile menu: slides in from the right; tapping the backdrop closes it. */
 @media (max-width: 991.98px) {
-    .navbar-collapse {
-        max-height: calc(100dvh - 60px);
-        overflow-y: auto;
+    .navbar .offcanvas {
+        --bs-offcanvas-width: min(320px, 85vw);
+        --bs-offcanvas-bg: var(--card-paper);
+        --bs-offcanvas-color: var(--ink);
+        border-left: var(--outline) solid var(--ink);
+    }
+
+    .navbar .offcanvas-title {
+        font-family: var(--font-display);
+        font-size: 1.3rem;
+        font-weight: 600;
+        margin: 0;
     }
 }
 
@@ -2791,7 +2801,7 @@ footer::before {
 }
 
 @media (min-width: 992px) {
-    .landing-page .navbar-collapse .navbar-nav {
+    .landing-page .offcanvas-body .navbar-nav {
         margin-left: auto;
     }
 }
