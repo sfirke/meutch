@@ -29,7 +29,7 @@
             <li{% if mobile %} class="nav-item d-lg-none"{% endif %}><hr class="{{ 'account-divider' if mobile else 'dropdown-divider' }}"></li>
         {% else %}
             <li{% if mobile %} class="nav-item d-lg-none"{% endif %}>
-                <a class="{{ 'nav-link' if mobile else 'dropdown-item' }}" href="{{ link[1] }}"><i class="fas {{ link[2] }} fa-fw me-1"></i>{{ link[0] }}</a>
+                <a class="{{ 'nav-link' if mobile else 'dropdown-item' }}" href="{{ link[1] }}"><i class="fas {{ link[2] }} fa-fw{% if not mobile %} me-1{% endif %}"></i>{{ link[0] }}</a>
             </li>
         {% endif %}
     {% endfor %}
@@ -119,26 +119,28 @@
             {% set endpoint = request.endpoint or '' %}
             <div class="offcanvas offcanvas-end" tabindex="-1" id="navbarNav" aria-labelledby="navbarNavLabel">
                 <div class="offcanvas-header">
-                    <h2 class="offcanvas-title" id="navbarNavLabel">Menu</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close menu"></button>
+                    <h2 class="visually-hidden" id="navbarNavLabel">Menu</h2>
+                    <button type="button" class="btn nav-close ms-auto" data-bs-dismiss="offcanvas" aria-label="Close menu">
+                        <i class="fas fa-xmark" aria-hidden="true"></i>
+                    </button>
                 </div>
                 <div class="offcanvas-body">
                     <ul class="navbar-nav me-auto">
                         <li class="nav-item">
                             <a class="nav-link{{ nav_active(endpoint == 'main.index') }}" href="{{ url_for('main.index') }}">
-                                <i class="fas fa-home fa-fw me-1 d-lg-none"></i>Home
+                                <i class="fas fa-home fa-fw d-lg-none"></i>Home
                             </a>
                         </li>
                         {% if current_user.is_authenticated %}
                             <li class="nav-item">
                                 <a class="nav-link{{ nav_active(endpoint == 'main.find') }}" href="{{ url_for('main.find') }}">
-                                    <i class="fas fa-search fa-fw me-1 d-lg-none"></i>Find
+                                    <i class="fas fa-search fa-fw d-lg-none"></i>Find
                                 </a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link d-flex align-items-center gap-2{{ nav_active(endpoint.startswith('circles.')) }}" href="{{ url_for('circles.manage_circles') }}">
                                     <span class="d-flex align-items-center">
-                                        <i class="fas fa-users fa-fw me-1 d-lg-none"></i>Circles
+                                        <i class="fas fa-users fa-fw d-lg-none"></i>Circles
                                     </span>
                                     {% if total_pending > 0 %}
                                         <span class="badge rounded-pill bg-purple">
@@ -150,7 +152,7 @@
                             <li class="nav-item">
                                 <a class="nav-link d-flex align-items-center gap-2{{ nav_active(endpoint in ('main.messages', 'main.view_conversation')) }}" href="{{ url_for('main.messages') }}">
                                     <span class="d-flex align-items-center">
-                                        <i class="fas fa-envelope fa-fw me-1 d-lg-none"></i>Messages
+                                        <i class="fas fa-envelope fa-fw d-lg-none"></i>Messages
                                     </span>
                                     {% if unread_messages_count > 0 %}
                                         <span class="badge rounded-pill bg-purple">
@@ -162,7 +164,7 @@
                         {% else %}
                             <li class="nav-item">
                                 <a class="nav-link{{ nav_active(endpoint == 'main.how_it_works') }}" href="{{ url_for('main.how_it_works') }}">
-                                    <i class="fas fa-question-circle fa-fw me-1 d-lg-none"></i>How it works
+                                    <i class="fas fa-question-circle fa-fw d-lg-none"></i>How it works
                                 </a>
                             </li>
                         {% endif %}
@@ -195,12 +197,12 @@
                         {% else %}
                             <li class="nav-item">
                                 <a class="nav-link" href="{{ url_for('auth.login') }}">
-                                    <i class="fas fa-sign-in-alt fa-fw me-1 d-lg-none"></i>Log in
+                                    <i class="fas fa-sign-in-alt fa-fw d-lg-none"></i>Log in
                                 </a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link nav-register" href="{{ url_for('auth.register') }}">
-                                    <i class="fas fa-user-plus fa-fw me-1 d-lg-none"></i>Sign up
+                                    <i class="fas fa-user-plus fa-fw d-lg-none"></i>Sign up
                                 </a>
                             </li>
                         {% endif %}
