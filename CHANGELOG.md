@@ -5,7 +5,7 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 ## December 2026
 
 ### Bug fixes
-- On a phone, the menu now slides in from the side and closes when you tap anywhere outside it, instead of staying open until you tapped the menu button again. That tap only closes the menu, so it no longer opens whatever was underneath ([#634](https://github.com/sfirke/meutch/pull/634)).
+- On a phone, the menu now slides in from the side and closes when you tap anywhere outside it, instead of staying open until you tapped the menu button again. That tap only closes the menu, so it no longer opens whatever was underneath ([#636](https://github.com/sfirke/meutch/pull/636)).
 
 ## November 2026
 
