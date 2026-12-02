@@ -38,32 +38,6 @@
     </div>
 </section>
 
-{% if landing_impact %}
-<section class="landing-impact" aria-labelledby="landing-impact-title">
-    <div class="container text-center">
-        <h2 id="landing-impact-title" class="landing-impact-title mb-4">Sharing adds up</h2>
-        <div class="landing-impact-stats">
-            <div>
-                <p class="landing-impact-number mb-1">&asymp; ${{ "{:,}".format(landing_impact.usd) }}</p>
-                <p class="text-muted mb-0">saved by borrowing and rehoming instead of buying</p>
-            </div>
-            {% if landing_impact.kg %}
-            <div>
-                <p class="landing-impact-number mb-1">&asymp; {{ "{:,}".format(landing_impact.kg) }} <span class="landing-impact-unit">kg CO<sub>2</sub>e</span></p>
-                <p class="text-muted mb-0">of estimated avoided emissions</p>
-            </div>
-            {% endif %}
-        </div>
-        <p class="text-muted mt-4 mb-0">
-            <a href="https://samfirke.com/2026/11/28/programmatically-estimating-the-value-of-lending-or-giving-away-anything/" target="_blank" rel="noopener">How we estimate Meutch&rsquo;s impact</a>
-        </p>
-    </div>
-</section>
-{% endif %}
-
-{% set show_cta = false %}
-{% include 'share/_meutch_pitch.html' %}
-
 <!-- ============================================
      SEE IT IN ACTION — mock community feed
      ============================================ -->
@@ -94,8 +68,35 @@
     </div>
 </section>
 
+{% if landing_impact %}
+<section class="landing-impact" aria-labelledby="landing-impact-title">
+    <div class="container text-center">
+        <h2 id="landing-impact-title" class="landing-impact-title mb-4">Sharing adds up</h2>
+        <div class="landing-impact-stats">
+            <div>
+                <p class="landing-impact-number mb-1">&asymp; ${{ "{:,}".format(landing_impact.usd) }}</p>
+                <p class="text-muted mb-0">saved by borrowing and rehoming instead of buying</p>
+            </div>
+            {% if landing_impact.kg %}
+            <div>
+                <p class="landing-impact-number mb-1">&asymp; {{ "{:,}".format(landing_impact.kg) }} <span class="landing-impact-unit">kg CO<sub>2</sub>e</span></p>
+                <p class="text-muted mb-0">of estimated avoided emissions</p>
+            </div>
+            {% endif %}
+        </div>
+        <p class="text-muted mt-4 mb-0">
+            <a href="https://samfirke.com/2026/11/28/programmatically-estimating-the-value-of-lending-or-giving-away-anything/" target="_blank" rel="noopener">How we estimate Meutch&rsquo;s impact</a>
+        </p>
+    </div>
+</section>
+{% endif %}
+
+{% set show_cta = false %}
+{% set show_why = false %}
+{% include 'share/_meutch_pitch.html' %}
+
 <!-- ============================================
-     SHARING IMAGE + QUOTE
+     SHARING IMAGE + WHY BORROW
      ============================================ -->
 <section class="landing-section landing-section-alt">
     <div class="container">
@@ -106,13 +107,11 @@
                      class="img-fluid landing-photo">
             </div>
             <div class="col-md-6">
-                <blockquote class="landing-quote">
-                    <p class="h4 mb-3">Humans thriving has always come from working together.</p>
-                    <p class="text-muted mb-0">
-                        Meutch is nonprofit, <a href="https://github.com/sfirke/meutch/" target="_blank" rel="noopener">open-source</a>, and community-driven.
-                        No ads, no data collection, no business model. Just people who enjoy helping.
-                    </p>
-                </blockquote>
+                {% include 'share/_why_borrow.html' %}
+                <p class="text-muted mb-0">
+                    Meutch is nonprofit, <a href="https://github.com/sfirke/meutch/" target="_blank" rel="noopener">open-source</a>, and community-driven.
+                    No ads, no data collection, no business model. Just people who enjoy helping.
+                </p>
             </div>
         </div>
     </div>

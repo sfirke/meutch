@@ -3034,21 +3034,13 @@ footer::before {
     }
 }
 
-/* --- Quote / image section --- */
+/* --- Photo / why borrow section --- */
 .landing-photo {
     display: block;
     border: var(--outline) solid var(--ink);
     border-radius: var(--radius-card);
     box-shadow: 6px 6px 0 var(--ink);
     transform: rotate(-1.5deg);
-}
-
-.landing-quote p.h4 {
-    color: var(--ink);
-    font-family: var(--font-display);
-    font-size: 1.75rem;
-    font-weight: 650;
-    line-height: 1.25;
 }
 
 /* --- FAQ, also on About --- */

@@ -9,6 +9,8 @@
                      Not set on the landing page; set by share routes.
     show_cta       — Set to false on the landing page (which has its own
                      final CTA). Defaults to true (show CTA) everywhere else.
+    show_why       — Set to false on the landing page, which places
+                     "Why borrow?" next to its photo instead.
 #}
 
 <!-- ============================================
@@ -51,20 +53,20 @@
     </div>
 </section>
 
+{% if show_why is not defined or show_why %}
 <!-- ============================================
-     WHY MEUTCH
+     WHY BORROW
      ============================================ -->
 <section class="landing-section landing-section-alt">
     <div class="container">
         <div class="row justify-content-center">
             <div class="col-lg-7">
-                <h2 class="landing-section-title mb-3">Why borrow?</h2>
-                <p>Say you need a ladder to clean the gutters once a year. You could spend a couple hundred dollars on one and find somewhere to keep it. Or you could borrow the one hanging in your neighbor's garage, bring it back Sunday, and learn their name while you're at it.</p>
-                <p class="mb-0">Every ladder you borrow is one fewer that gets made and later thrown out. Meutch makes it easy to find out who nearby has one.</p>
+                {% include 'share/_why_borrow.html' %}
             </div>
         </div>
     </div>
 </section>
+{% endif %}
 
 {% if show_cta is not defined or show_cta %}
 {% include 'share/_final_cta.html' %}
