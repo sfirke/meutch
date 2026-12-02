@@ -628,6 +628,29 @@ class TestApiCircles:
         with app.app_context():
             assert db.session.get(Circle, circle_id) is None
 
+    def test_leave_deletes_last_member_circle_with_join_request_history(self, client, app):
+        with app.app_context():
+            user = UserFactory(email_confirmed=True)
+            circle = CircleFactory(circle_type="closed")
+            _add_circle_membership(circle, user, is_admin=True)
+            for status in ("pending", "approved", "rejected"):
+                CircleJoinRequestFactory(circle=circle, user=UserFactory(), status=status)
+            db.session.commit()
+            access_token = login_api_user(client, user.email)
+            circle_id = circle.id
+
+        response = client.post(
+            f"/api/v1/circles/{circle_id}/leave",
+            headers=auth_headers(access_token),
+        )
+
+        assert response.status_code == 200
+        assert response.get_json() == {"circle_deleted": True}
+
+        with app.app_context():
+            assert db.session.get(Circle, circle_id) is None
+            assert CircleJoinRequest.query.filter_by(circle_id=circle_id).count() == 0
+
     def test_leave_regional_circle_returns_invalid_action(self, client, app):
         with app.app_context():
             user = UserFactory(email_confirmed=True)

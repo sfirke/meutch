@@ -423,6 +423,8 @@ def leave_circle(circle, acting_user):
     if len(circle.members) == 0:
         if circle.image_url:
             delete_file(circle.image_url)
+        # Join requests have a non-null circle_id and no cascade.
+        CircleJoinRequest.query.filter_by(circle_id=circle.id).delete()
         db.session.delete(circle)
         db.session.commit()
         return {"circle_deleted": True}
