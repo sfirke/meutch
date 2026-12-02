@@ -2890,15 +2890,6 @@ footer::before {
     mask: var(--pinked-up) repeat-x;
 }
 
-.landing-hero-logo {
-    width: 320px;
-    height: 320px;
-    object-fit: contain;
-    border: calc(var(--outline) * 2) solid var(--ink);
-    border-radius: 18px;
-    box-shadow: 8px 8px 0 var(--ink);
-    transform: rotate(3deg);
-}
 
 .landing-headline {
     font-size: clamp(2.25rem, 4.4vw, 3.25rem);
@@ -3087,14 +3078,6 @@ footer::before {
 }
 
 /* --- Responsive --- */
-@media (max-width: 991.98px) {
-    .landing-hero-logo {
-        width: 210px;
-        height: 210px;
-        box-shadow: 5px 5px 0 var(--ink);
-    }
-}
-
 @media (max-width: 768px) {
     .landing-hero,
     .share-preview-hero {
