@@ -162,6 +162,14 @@
                 pick(cb, event.shiftKey);
             });
             cb.addEventListener('change', updateBulkBar);
+            // Firefox ignores a shift-click on a label, so toggle the box ourselves.
+            cb.closest('.conv-select').addEventListener('click', function (event) {
+                if (!event.shiftKey || event.target === cb) return;
+                event.preventDefault();
+                cb.checked = !cb.checked;
+                pick(cb, true);
+                updateBulkBar();
+            });
         });
 
         // While selecting, a click on a row toggles it instead of opening it.
