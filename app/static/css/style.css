@@ -181,6 +181,12 @@ footer::before {
     background-color: var(--ink);
 }
 
+/* An open dropdown toggle (the account menu) keeps ink text; Bootstrap would give it the active color. */
+.navbar-nav .nav-link.show {
+    color: var(--ink);
+    background-color: var(--teal-wash);
+}
+
 .navbar-nav .nav-link .badge {
     border: var(--outline) solid var(--ink);
     padding: 0.1rem 0.45rem;
@@ -318,11 +324,75 @@ footer::before {
     box-sizing: content-box;
 }
 
+/* Mobile menu: slides in from the right; tapping the backdrop closes it. */
 @media (max-width: 991.98px) {
-    .navbar-collapse {
-        max-height: calc(100dvh - 60px);
-        overflow-y: auto;
+    .navbar .offcanvas {
+        --bs-offcanvas-width: min(320px, 85vw);
+        --bs-offcanvas-bg: var(--paper);
+        --bs-offcanvas-color: var(--ink);
+        --bs-offcanvas-border-width: var(--outline);
+        --bs-offcanvas-border-color: var(--ink);
+        --bs-offcanvas-box-shadow: none;
     }
+
+    /* Same height as the navbar, so the close button lands where the menu button was. */
+    .navbar .offcanvas-header {
+        position: relative;
+        min-height: 60px;
+        padding: 0.7rem 1rem 0.65rem 0.75rem;
+    }
+
+    .navbar .offcanvas-header::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        background-image: var(--stitch);
+    }
+
+    .navbar .offcanvas-body {
+        padding: 0.75rem 0.75rem 1rem;
+    }
+
+    /* One left edge: icons sit in a column as wide as the avatar on the profile row. */
+    .navbar .offcanvas-body .nav-link .fa-fw {
+        width: 28px;
+        margin-right: 0.5rem;
+    }
+
+    .navbar .offcanvas-body .account-divider {
+        margin: 0.35rem 0.8rem;
+    }
+
+    .offcanvas-backdrop {
+        background-color: var(--ink);
+    }
+
+    .offcanvas-backdrop.show {
+        opacity: 0.4;
+    }
+}
+
+.nav-close {
+    width: 3.5rem;
+    height: 2.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    color: var(--ink);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius);
+    font-size: 1.25rem;
+}
+
+.nav-close:hover,
+.nav-close:focus-visible {
+    background-color: var(--teal-wash);
+    color: var(--ink);
+    border-color: var(--ink);
 }
 
 /* Main content */
@@ -2837,7 +2907,7 @@ footer::before {
 }
 
 @media (min-width: 992px) {
-    .landing-page .navbar-collapse .navbar-nav {
+    .landing-page .offcanvas-body .navbar-nav {
         margin-left: auto;
     }
 }
