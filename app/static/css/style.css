@@ -3034,27 +3034,6 @@ footer::before {
     }
 }
 
-/* --- Why Meutch cards --- */
-.landing-why-heading {
-    display: flex;
-    align-items: center;
-    gap: 0.875rem;
-}
-
-.landing-icon-circle {
-    width: 52px;
-    height: 52px;
-    flex-shrink: 0;
-    border: var(--outline) solid var(--ink);
-    border-radius: 50%;
-    background: var(--tangerine-wash);
-    color: var(--ink);
-    font-size: 1.25rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
 /* --- Quote / image section --- */
 .landing-photo {
     display: block;
