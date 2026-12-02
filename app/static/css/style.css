@@ -1840,10 +1840,8 @@ footer::before {
 
 .kicker {
     color: var(--muted);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 0.875rem;
+    font-weight: 600;
 }
 
 .main-content .conversation-title {
@@ -2414,7 +2412,7 @@ footer::before {
     padding: 2rem;
     text-align: center;
     background-color: var(--paper);
-    transition: all 0.3s ease;
+    transition: border-color 0.3s ease, background-color 0.3s ease;
     cursor: pointer;
     margin-bottom: 1rem;
 }
@@ -2502,7 +2500,7 @@ footer::before {
     background-color: var(--teal) !important;
     opacity: 0.9 !important;
     border-radius: 50% !important;
-    transition: all 0.2s ease;
+    transition: transform 0.2s ease;
     z-index: 10;
     transform: translate(-50%, -50%) !important;
     margin: 0 !important;
@@ -3229,7 +3227,7 @@ body.multi-image-reordering * {
     cursor: pointer;
     color: var(--muted);
     background-color: var(--paper);
-    transition: all 0.2s;
+    transition: border-color 0.2s, color 0.2s, background-color 0.2s;
     gap: 0.25rem;
     min-height: 120px;
 }
