@@ -4,6 +4,9 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 
 ## December 2026
 
+### API development
+- Added `GET /api/v1/circles/<id>/join-requests` so circle admins can review pending join requests in the mobile app. Circle details now also say whether the circle has a location.
+
 ### Bug fixes
 - On a phone, the menu now slides in from the side and closes when you tap anywhere outside it, instead of staying open until you tapped the menu button again. That tap only closes the menu, so it no longer opens whatever was underneath ([#636](https://github.com/sfirke/meutch/pull/636)).
 

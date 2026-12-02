@@ -1,5 +1,6 @@
 """Integration tests for API circle reads and writes."""
 
+import uuid
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
@@ -787,6 +788,205 @@ class TestApiCircles:
 
         assert response.status_code == 404
 
+    def test_circle_detail_reports_whether_circle_has_location(self, client, app):
+        with app.app_context():
+            viewer = UserFactory(email_confirmed=True)
+            located = CircleFactory(circle_type="open", latitude=42.2808, longitude=-83.7430)
+            unlocated = CircleFactory(circle_type="open", latitude=None, longitude=None)
+            db.session.commit()
+            access_token = login_api_user(client, viewer.email)
+            located_id = located.id
+            unlocated_id = unlocated.id
+
+        located_response = client.get(
+            f"/api/v1/circles/{located_id}", headers=auth_headers(access_token)
+        )
+        unlocated_response = client.get(
+            f"/api/v1/circles/{unlocated_id}", headers=auth_headers(access_token)
+        )
+
+        located_circle = located_response.get_json()["circle"]
+        assert located_circle["has_location"] is True
+        assert "latitude" not in located_circle
+        assert "longitude" not in located_circle
+        assert unlocated_response.get_json()["circle"]["has_location"] is False
+
+
+def _add_join_request(circle, user, *, status="pending", created_at, message=None):
+    return CircleJoinRequestFactory(
+        circle=circle, user=user, status=status, created_at=created_at, message=message
+    )
+
+
+class TestApiCircleJoinRequestList:
+    """Circle admins list a circle's pending join requests."""
+
+    def _setup_closed_circle(self, *, circle_type="closed"):
+        admin = UserFactory(email_confirmed=True)
+        circle = CircleFactory(circle_type=circle_type)
+        _add_circle_membership(circle, admin, is_admin=True)
+        return admin, circle
+
+    def test_admin_sees_pending_requests_oldest_first(self, client, app):
+        with app.app_context():
+            admin, circle = self._setup_closed_circle()
+            newer_requester = UserFactory(first_name="Newer")
+            older_requester = UserFactory(first_name="Older")
+            approved_requester = UserFactory()
+            rejected_requester = UserFactory()
+            now = datetime.now(UTC)
+            _add_join_request(
+                circle, newer_requester, created_at=now - timedelta(hours=1), message="Hi!"
+            )
+            older = _add_join_request(
+                circle,
+                older_requester,
+                created_at=now - timedelta(days=2),
+                message="Neighbor here.",
+            )
+            _add_join_request(
+                circle, approved_requester, status="approved", created_at=now - timedelta(days=3)
+            )
+            _add_join_request(
+                circle, rejected_requester, status="rejected", created_at=now - timedelta(days=4)
+            )
+            db.session.commit()
+            access_token = login_api_user(client, admin.email)
+            circle_id = circle.id
+            older_id = str(older.id)
+            older_requester_id = str(older_requester.id)
+
+        response = client.get(
+            f"/api/v1/circles/{circle_id}/join-requests", headers=auth_headers(access_token)
+        )
+
+        assert response.status_code == 200
+        payload = response.get_json()
+        join_requests = payload["join_requests"]
+        assert [entry["user"]["first_name"] for entry in join_requests] == ["Older", "Newer"]
+        first = join_requests[0]
+        assert first["id"] == older_id
+        assert first["message"] == "Neighbor here."
+        assert first["status"] == "pending"
+        assert first["created_at"]
+        assert first["user"]["id"] == older_requester_id
+        assert all(entry["user"]["profile_viewable"] is True for entry in join_requests)
+        assert payload["pagination"] == {
+            "page": 1,
+            "per_page": 12,
+            "total": 2,
+            "pages": 1,
+            "has_next": False,
+            "has_prev": False,
+        }
+
+    def test_join_requests_paginate(self, client, app):
+        with app.app_context():
+            admin, circle = self._setup_closed_circle()
+            start = datetime.now(UTC) - timedelta(days=10)
+            for index in range(3):
+                _add_join_request(
+                    circle,
+                    UserFactory(first_name=f"Requester{index}"),
+                    created_at=start + timedelta(hours=index),
+                )
+            db.session.commit()
+            access_token = login_api_user(client, admin.email)
+            circle_id = circle.id
+
+        response = client.get(
+            f"/api/v1/circles/{circle_id}/join-requests?page=2&per_page=2",
+            headers=auth_headers(access_token),
+        )
+
+        assert response.status_code == 200
+        payload = response.get_json()
+        assert [entry["user"]["first_name"] for entry in payload["join_requests"]] == ["Requester2"]
+        assert payload["pagination"] == {
+            "page": 2,
+            "per_page": 2,
+            "total": 3,
+            "pages": 2,
+            "has_next": False,
+            "has_prev": True,
+        }
+
+    def test_join_requests_reject_invalid_pagination(self, client, app):
+        with app.app_context():
+            admin, circle = self._setup_closed_circle()
+            db.session.commit()
+            access_token = login_api_user(client, admin.email)
+            circle_id = circle.id
+
+        response = client.get(
+            f"/api/v1/circles/{circle_id}/join-requests?per_page=51",
+            headers=auth_headers(access_token),
+        )
+
+        assert response.status_code == 422
+
+    def test_non_admin_member_gets_403(self, client, app):
+        with app.app_context():
+            _admin, circle = self._setup_closed_circle()
+            member = UserFactory(email_confirmed=True)
+            _add_circle_membership(circle, member)
+            _add_join_request(circle, UserFactory(), created_at=datetime.now(UTC))
+            db.session.commit()
+            access_token = login_api_user(client, member.email)
+            circle_id = circle.id
+
+        response = client.get(
+            f"/api/v1/circles/{circle_id}/join-requests", headers=auth_headers(access_token)
+        )
+
+        assert response.status_code == 403
+        assert response.get_json()["error"]["code"] == "FORBIDDEN"
+
+    def test_non_member_of_closed_circle_gets_403(self, client, app):
+        with app.app_context():
+            _admin, circle = self._setup_closed_circle()
+            outsider = UserFactory(email_confirmed=True)
+            db.session.commit()
+            access_token = login_api_user(client, outsider.email)
+            circle_id = circle.id
+
+        response = client.get(
+            f"/api/v1/circles/{circle_id}/join-requests", headers=auth_headers(access_token)
+        )
+
+        assert response.status_code == 403
+
+    def test_non_member_of_secret_circle_gets_404(self, client, app):
+        with app.app_context():
+            _admin, circle = self._setup_closed_circle(circle_type="secret")
+            outsider = UserFactory(email_confirmed=True)
+            db.session.commit()
+            access_token = login_api_user(client, outsider.email)
+            circle_id = circle.id
+
+        response = client.get(
+            f"/api/v1/circles/{circle_id}/join-requests", headers=auth_headers(access_token)
+        )
+
+        assert response.status_code == 404
+
+    def test_unknown_circle_gets_404(self, client, app):
+        with app.app_context():
+            viewer = UserFactory(email_confirmed=True)
+            db.session.commit()
+            access_token = login_api_user(client, viewer.email)
+
+        response = client.get(
+            f"/api/v1/circles/{uuid.uuid4()}/join-requests", headers=auth_headers(access_token)
+        )
+
+        assert response.status_code == 404
+
+    def test_join_requests_require_authentication(self, client, app):
+        response = client.get(f"/api/v1/circles/{uuid.uuid4()}/join-requests")
+
+        assert response.status_code == 401
+
 
 class TestApiCircleListQueryCost:
     """Guard the circle list against per-circle queries creeping back in."""
@@ -849,3 +1049,34 @@ class TestApiCircleListQueryCost:
             for statement in statements
             if "FROM users" in statement and "circle_members" in statement
         ]
+
+    def _join_request_statements(self, client, app, requester_count):
+        with app.app_context():
+            admin = UserFactory(email_confirmed=True)
+            circle = CircleFactory(circle_type="closed")
+            _add_circle_membership(circle, admin, is_admin=True)
+            start = datetime.now(UTC) - timedelta(days=1)
+            for index in range(requester_count):
+                CircleJoinRequestFactory(
+                    circle=circle,
+                    user=UserFactory(),
+                    created_at=start + timedelta(minutes=index),
+                )
+            db.session.commit()
+            access_token = login_api_user(client, admin.email)
+            circle_id = circle.id
+
+        with self._recorded_statements() as statements:
+            response = client.get(
+                f"/api/v1/circles/{circle_id}/join-requests",
+                headers=auth_headers(access_token),
+            )
+        assert response.status_code == 200
+        assert len(response.get_json()["join_requests"]) == requester_count
+        return [statement for statement in statements if "FROM users" in statement]
+
+    def test_listing_join_requests_loads_requesters_without_a_query_each(self, client, app):
+        one = self._join_request_statements(client, app, 1)
+        several = self._join_request_statements(client, app, 4)
+
+        assert len(several) == len(one)

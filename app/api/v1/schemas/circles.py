@@ -31,6 +31,12 @@ class CircleMemberSummarySchema(ApiSchema):
     is_admin = fields.Boolean(required=True)
 
 
+class CircleJoinRequestSummarySchema(PendingJoinRequestSchema):
+    """A join request as a circle admin sees it, with the requester."""
+
+    user = fields.Nested(UserSummarySchema(), required=True)
+
+
 _PENDING_JOIN_REQUEST_SCHEMA = PendingJoinRequestSchema()
 _CIRCLE_MEMBER_SUMMARY_SCHEMA = CircleMemberSummarySchema(many=True)
 
@@ -88,6 +94,7 @@ class CircleSummarySchema(ApiSchema):
 class CircleDetailSchema(CircleSummarySchema):
     """Expanded circle representation for detail reads."""
 
+    has_location = fields.Boolean(required=True, attribute="is_geocoded")
     can_view_members = fields.Method("get_can_view_members")
     is_last_member = fields.Method("get_is_last_member")
     pending_join_request = fields.Method("get_pending_join_request", allow_none=True)
