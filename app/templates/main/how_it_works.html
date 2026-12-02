@@ -50,7 +50,7 @@
         <p>Together we can save money, slow consumerism, and strengthen neighbor relationships. <strong>Let's stop shopping and start sharing.</strong></p>
         <div class="action-row">
             {% if not current_user.is_authenticated %}
-                <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Get started — join a circle</a>
+                <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Join a circle</a>
                 <a class="btn btn-outline-secondary" href="{{ url_for('auth.login') }}">Log in</a>
             {% else %}
                 <a class="btn btn-primary" href="{{ url_for('main.list_item') }}">List an item</a>

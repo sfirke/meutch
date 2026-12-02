@@ -130,7 +130,8 @@ the person did.
 
 ## Words
 
-Write the way a friendly neighbor talks. Be short and specific.
+Write the way a friendly neighbor talks. Be short and specific. No em dashes in
+UI copy: use a comma, colon or period, or split the sentence.
 
 | Say | Instead of |
 |---|---|
