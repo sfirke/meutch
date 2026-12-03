@@ -2,6 +2,7 @@
 
 from flask import abort, request
 from flask_jwt_extended import jwt_required
+from sqlalchemy.orm import joinedload
 
 from app import db
 from app.api.v1 import bp
@@ -16,6 +17,7 @@ from app.api.v1.schemas.circles import (
     CircleDetailResponseSchema,
     CircleJoinRequestActionResponseSchema,
     CircleJoinRequestCreateSchema,
+    CircleJoinRequestSummarySchema,
     CircleJoinResponseSchema,
     CircleLeaveResponseSchema,
     CircleMemberRemovalResponseSchema,
@@ -23,9 +25,10 @@ from app.api.v1.schemas.circles import (
     CircleSummarySchema,
     CircleWritePayloadSchema,
 )
-from app.api.v1.schemas.query import CircleListQuerySchema
+from app.api.v1.schemas.query import CircleJoinRequestListQuerySchema, CircleListQuerySchema
 from app.models import Circle, CircleJoinRequest, User
 from app.services import circle_service
+from app.services.exceptions import AuthorizationError
 from app.utils.circle_queries import (
     get_admin_circle_pending_counts,
     get_listed_circles,
@@ -42,6 +45,8 @@ CIRCLE_DETAIL_RESPONSE_SCHEMA = CircleDetailResponseSchema()
 CIRCLE_WRITE_PAYLOAD_SCHEMA = CircleWritePayloadSchema()
 CIRCLE_MUTATION_RESPONSE_SCHEMA = CircleMutationResponseSchema()
 CIRCLE_JOIN_REQUEST_CREATE_SCHEMA = CircleJoinRequestCreateSchema()
+CIRCLE_JOIN_REQUEST_LIST_QUERY_SCHEMA = CircleJoinRequestListQuerySchema()
+CIRCLE_JOIN_REQUEST_SUMMARY_SCHEMA = CircleJoinRequestSummarySchema(many=True)
 CIRCLE_JOIN_RESPONSE_SCHEMA = CircleJoinResponseSchema()
 CIRCLE_JOIN_REQUEST_ACTION_RESPONSE_SCHEMA = CircleJoinRequestActionResponseSchema()
 CIRCLE_CANCEL_JOIN_REQUEST_RESPONSE_SCHEMA = CircleCancelJoinRequestResponseSchema()
@@ -244,6 +249,41 @@ def join_circle(circle_id):
             "membership_status": "pending" if join_request else "member",
             "join_request": join_request,
         }
+    )
+
+
+@bp.get("/circles/<uuid:circle_id>/join-requests")
+@jwt_required()
+@read_limit()
+def list_join_requests(circle_id):
+    """Return a circle's pending join requests, oldest first, for its admins."""
+    circle = db.get_or_404(Circle, circle_id)
+    if circle.circle_type == "secret" and not circle.has_member(current_user):
+        abort(404)
+    if not circle.is_admin(current_user):
+        raise AuthorizationError("You must be an admin to view join requests.")
+    query_data = load_query_data(CIRCLE_JOIN_REQUEST_LIST_QUERY_SCHEMA)
+    pagination = (
+        CircleJoinRequest.query.options(joinedload(CircleJoinRequest.user))
+        .filter(
+            CircleJoinRequest.circle_id == circle.id,
+            CircleJoinRequest.status == "pending",
+        )
+        .order_by(CircleJoinRequest.created_at.asc(), CircleJoinRequest.id)
+        .paginate(
+            page=query_data["page"],
+            per_page=query_data["per_page"],
+            error_out=False,
+        )
+    )
+    return build_collection_response(
+        "join_requests",
+        dump_with_viewable_profiles(
+            CIRCLE_JOIN_REQUEST_SUMMARY_SCHEMA,
+            pagination.items,
+            [join_request.user_id for join_request in pagination.items],
+        ),
+        pagination=pagination,
     )
 
 
