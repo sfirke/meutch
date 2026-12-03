@@ -112,11 +112,6 @@ def delete_user_account(user):
     if user.profile_image_url:
         image_urls.append(user.profile_image_url)
 
-    try:
-        send_account_deletion_email(user_email, user_first_name)
-    except Exception as exc:  # pragma: no cover - email failure must not block deletion
-        logger.error("Failed to send deletion confirmation email: %s", exc)
-
     user.is_deleted = True
     user.deleted_at = datetime.now(UTC)
     user.email = f"deleted_{user.id}@deleted.meutch"
@@ -124,6 +119,11 @@ def delete_user_account(user):
     db.session.commit()
     for url in image_urls:
         delete_file(url)
+
+    try:
+        send_account_deletion_email(user_email, user_first_name)
+    except Exception as exc:  # pragma: no cover - email failure must not block deletion
+        logger.error("Failed to send deletion confirmation email: %s", exc)
 
 
 def _revoke_account_access(user):
