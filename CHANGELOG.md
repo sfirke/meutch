@@ -4,12 +4,16 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 
 ## December 2026
 
-### API development
-- Added `GET /api/v1/circles/<id>/join-requests` so circle admins can review pending join requests in the mobile app. Circle details now also say whether the circle has a location ([#637](https://github.com/sfirke/meutch/pull/637)).
+### Features
+**Minor**:
+- Improve conversation select in the messaging view. The Select button is gone, now you tap an avatar, like on Gmail or Fastmail. Once one is selected, tapping other rows adds them, and shift-click selects a range ([#633](https://github.com/sfirke/meutch/pull/633)).
 
 ### Bug fixes
 - Leaving a circle as its last member now deletes the circle as intended. Before, it failed with an error if anyone had ever asked to join the circle ([#637](https://github.com/sfirke/meutch/pull/637)).
 - On a phone, the menu now slides in from the side and closes when you tap anywhere outside it, instead of staying open until you tapped the menu button again. That tap only closes the menu, so it no longer opens whatever was underneath ([#636](https://github.com/sfirke/meutch/pull/636)).
+
+### API development
+- Added `GET /api/v1/circles/<id>/join-requests` so circle admins can review pending join requests in the mobile app. Circle details now also say whether the circle has a location ([#637](https://github.com/sfirke/meutch/pull/637)).
 
 ## November 2026
 
