@@ -10,7 +10,8 @@ document.addEventListener('submit', function(event) {
         body: new FormData(form),
     })
     .then(function(r) {
-        // A redirect means the session expired and we got the login page back.
+        // A redirect means the request was refused (signed out, or a stale form token);
+        // the plain form post below lets the server show the right page and message.
         if (!r.ok || r.redirected) throw new Error('Request failed');
         form.closest('[data-announcement-banner]').parentElement.remove();
     })
