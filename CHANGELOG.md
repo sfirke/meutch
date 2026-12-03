@@ -4,6 +4,12 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 
 ## December 2026
 
+
+### Features
+
+**Minor**
+- Improve conversation select in the messaging view. The Select button is gone, now you tap an avatar, like on GMail or Fastmail. Once one is selected, tapping other rows adds them, and shift-click selects a range ([#633](https://github.com/sfirke/meutch/pull/633)).
+
 ### Bug fixes
 - On a phone, the menu now slides in from the side and closes when you tap anywhere outside it, instead of staying open until you tapped the menu button again. That tap only closes the menu, so it no longer opens whatever was underneath ([#636](https://github.com/sfirke/meutch/pull/636)).
 
@@ -13,7 +19,6 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 - Meutch has a whole new look, inspired by cut paper and visible mending. New fonts, colors, buttons and cards run through every page, from the home feed, Find and item pages to messages, circles, profiles, forms and the previews people see when they open a shared link ([#591](https://github.com/sfirke/meutch/pull/591), [#595](https://github.com/sfirke/meutch/pull/595), [#596](https://github.com/sfirke/meutch/pull/596), [#597](https://github.com/sfirke/meutch/pull/597), [#598](https://github.com/sfirke/meutch/pull/598), [#600](https://github.com/sfirke/meutch/pull/600), [#603](https://github.com/sfirke/meutch/pull/603), [#604](https://github.com/sfirke/meutch/pull/604)).
 - It's easier to use on a phone. Tap anywhere on a card or circle to open it, filter the home page with chips you can combine, see each form error right next to its field, and confirm things in proper dialogs ([#595](https://github.com/sfirke/meutch/pull/595), [#598](https://github.com/sfirke/meutch/pull/598), [#600](https://github.com/sfirke/meutch/pull/600), [#603](https://github.com/sfirke/meutch/pull/603), [#607](https://github.com/sfirke/meutch/pull/607)).
 - Links to Meutch shared by text message, Slack and other apps show a new preview card in the new look, instead of an all-orange square that some apps paired with a second, slightly different orange. Shared items, circles and requests without a photo get the same card ([#609](https://github.com/sfirke/meutch/pull/609)).
-- To select conversations in your inbox, click or tap the person's picture. The Select button is gone. Once one is selected, tapping other rows adds them, and shift-click selects a range ([#633](https://github.com/sfirke/meutch/pull/633)).
 - Items without a photo show a stitched teal patch instead of a stock picture of mountains ([#602](https://github.com/sfirke/meutch/pull/602)).
 - The wording is simpler and consistent: sentence case everywhere, "Sign up" and "Log in", requests are "found" rather than "fulfilled", and giveaways no longer say "free", because everything on Meutch is free ([#597](https://github.com/sfirke/meutch/pull/597), [#600](https://github.com/sfirke/meutch/pull/600), [#603](https://github.com/sfirke/meutch/pull/603), [#607](https://github.com/sfirke/meutch/pull/607)).
 
