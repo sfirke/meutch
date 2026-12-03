@@ -5,7 +5,7 @@ from flask import url_for
 from sqlalchemy import text
 
 from app.models import db
-from conftest import login_user
+from conftest import login_user, logout_user
 from tests.factories import CircleFactory, UserFactory
 
 
@@ -83,6 +83,7 @@ def test_circle_details_shows_regional_settings_only_to_site_admin(client, app):
         admin_response = client.get(url_for("circles.view_circle", circle_id=circle.id))
         assert b"This is a regional circle" in admin_response.data
 
+        logout_user(client)
         login_user(client, regular_user.email)
         regular_response = client.get(url_for("circles.view_circle", circle_id=circle.id))
         assert b"This is a regional circle" not in regular_response.data

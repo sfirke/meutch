@@ -6,6 +6,7 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 
 ### Bug fixes
 - On a phone, the menu now slides in from the side and closes when you tap anywhere outside it, instead of staying open until you tapped the menu button again. That tap only closes the menu, so it no longer opens whatever was underneath ([#636](https://github.com/sfirke/meutch/pull/636)).
+- If you submit a form on a page that has been open a long time, or on a tab your browser reopened after a restart, you're now sent back to that page to try again. Before, you were told your session had expired and shown the login page, even though you were still logged in. Forms now stay valid for 12 hours instead of 1, and going to the login page while you're logged in takes you to the home page ([#638](https://github.com/sfirke/meutch/pull/638)).
 
 ## November 2026
 
