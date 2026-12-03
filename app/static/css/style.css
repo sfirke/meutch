@@ -883,7 +883,8 @@ img[src$="/default_item_photo.png"] {
     background-color: var(--card-paper);
 }
 
-.form-check-input:checked {
+.form-check-input:checked,
+.form-check-input[type=checkbox]:indeterminate {
     background-color: var(--ink);
     border-color: var(--ink);
 }
@@ -1619,11 +1620,26 @@ footer::before {
     border-bottom: none;
 }
 
-.conversation-row:hover,
-.conversation-row.conversation-unread,
-.conversation-row:has(.conv-checkbox:checked) {
+.conversation-row.conversation-unread {
     background-color: var(--teal-wash);
     color: inherit;
+}
+
+/* Touch screens keep :hover on the last row touched, which reads as unread. */
+@media (hover: hover) {
+    .conversation-row:hover {
+        background-color: var(--teal-wash);
+        color: inherit;
+    }
+
+    .conversation-row:hover .conv-name {
+        text-decoration: underline;
+    }
+}
+
+/* After unread and hover, so a selected row always looks selected. */
+.conversation-row:has(.conv-checkbox:checked) {
+    background-color: var(--tangerine-wash);
 }
 
 .conversation-row:has(.stretched-link:focus-visible) {
@@ -1631,37 +1647,72 @@ footer::before {
     outline-offset: -2px;
 }
 
-.conversation-row:hover .conv-name {
-    text-decoration: underline;
-}
-
-/* Checkboxes stay out of the way until the Select button shows them. */
-.conversation-row .conv-checkbox-hitbox,
-.inbox-toolbar__select {
-    display: none;
-}
-
-.inbox-selecting .conversation-row .conv-checkbox-hitbox {
+/* The avatar doubles as the row's checkbox, above the stretched link. */
+.conv-select {
     position: relative;
     z-index: 2;
     display: flex;
+    flex-shrink: 0;
+    margin: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    user-select: none;
+}
+
+/* Stretch the tap target over the row's left edge, past the avatar circle. */
+.conv-select::before {
+    content: "";
+    position: absolute;
+    inset: -1rem -0.425rem -1rem -1.125rem;
+}
+
+/* While selecting, ring each avatar so it still shows who the row is. */
+.inbox-selecting .conv-select {
+    outline: var(--outline) dashed var(--ink);
+    outline-offset: 2px;
+}
+
+.conv-select:has(:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+
+.conv-select__check {
+    position: absolute;
+    inset: 0;
+    display: none;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
-    width: 40px;
-    height: 40px;
-    margin-right: -0.5rem;
-    cursor: pointer;
+    border: var(--outline) solid var(--ink);
+    border-radius: 50%;
+    background: var(--paper);
+    color: var(--line);
+}
+
+@media (hover: hover) {
+    .conv-select:hover .conv-select__check {
+        display: flex;
+    }
+}
+
+.conv-checkbox:focus-visible ~ .conv-select__check {
+    display: flex;
+}
+
+.conv-checkbox:checked ~ .conv-select__check {
+    display: flex;
+    background: var(--ink);
+    color: var(--paper);
+}
+
+.inbox-toolbar__select {
+    display: none;
 }
 
 .inbox-selecting .inbox-toolbar__select {
     display: block;
     margin-bottom: 0;
     white-space: nowrap;
-}
-
-.conversation-row .conv-checkbox {
-    margin: 0;
 }
 
 .conversation-row .conv-body {
