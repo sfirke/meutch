@@ -173,12 +173,13 @@
         });
 
         // While selecting, a click on a row toggles it instead of opening it.
+        // Enter on the link (detail 0) still opens the conversation.
         var list = document.querySelector('.conversation-list');
         if (list) {
             list.addEventListener('click', function (event) {
                 var link = event.target.closest('.stretched-link');
                 if (!link || !inbox.classList.contains('inbox-selecting')) return;
-                if (event.ctrlKey || event.metaKey) return;
+                if (event.ctrlKey || event.metaKey || event.detail === 0) return;
                 event.preventDefault();
                 var cb = link.closest('.conversation-row').querySelector('.conversation-checkbox');
                 cb.checked = !cb.checked;
@@ -193,7 +194,7 @@
         document.addEventListener('keydown', function (event) {
             if (event.key !== 'Escape' || !inbox.classList.contains('inbox-selecting')) return;
             // Leave an Escape that is closing a menu or dialog alone.
-            if (event.defaultPrevented || document.querySelector('.dropdown-menu.show, .modal.show')) return;
+            if (event.defaultPrevented || document.querySelector('.dropdown-menu.show, .modal.show, .offcanvas.show')) return;
             clearSelection();
         });
 

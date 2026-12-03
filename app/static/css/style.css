@@ -1666,6 +1666,12 @@ footer::before {
     inset: -1rem -0.425rem -1rem -1.125rem;
 }
 
+/* While selecting, ring each avatar so it still shows who the row is. */
+.inbox-selecting .conv-select {
+    outline: var(--outline) dashed var(--ink);
+    outline-offset: 2px;
+}
+
 .conv-select:has(:focus-visible) {
     outline: 2px solid var(--ink);
     outline-offset: 2px;
@@ -1689,8 +1695,7 @@ footer::before {
     }
 }
 
-.conv-checkbox:focus-visible ~ .conv-select__check,
-.inbox-selecting .conv-select__check {
+.conv-checkbox:focus-visible ~ .conv-select__check {
     display: flex;
 }
 
