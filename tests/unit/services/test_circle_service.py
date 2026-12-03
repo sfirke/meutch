@@ -408,6 +408,85 @@ class TestCircleService:
                     location_method="skip",
                 )
 
+    def _circle_with_admin(self, image_url):
+        admin = UserFactory()
+        circle = CircleFactory(image_url=image_url)
+        db.session.execute(
+            circle_members.insert().values(
+                user_id=admin.id,
+                circle_id=circle.id,
+                joined_at=datetime.now(UTC),
+                is_admin=True,
+            )
+        )
+        db.session.commit()
+        return circle, admin
+
+    def test_update_circle_keeps_old_image_when_upload_fails(self, app):
+        with app.app_context():
+            circle, admin = self._circle_with_admin("https://example.com/old.jpg")
+
+            with (
+                patch("app.services.circle_service.delete_file") as mock_delete_file,
+                patch("app.services.circle_service.is_valid_file_upload", return_value=True),
+                patch("app.services.circle_service.upload_circle_image", return_value=None),
+                pytest.raises(InvalidActionError, match="Image upload failed"),
+            ):
+                circle_service.update_circle(
+                    circle,
+                    admin,
+                    name=circle.name,
+                    description=circle.description,
+                    circle_type=circle.circle_type,
+                    image_file=object(),
+                )
+
+            mock_delete_file.assert_not_called()
+
+    def test_update_circle_keeps_removed_image_when_commit_fails(self, app):
+        with app.app_context():
+            circle, admin = self._circle_with_admin("https://example.com/old.jpg")
+
+            with (
+                patch("app.services.circle_service.delete_file") as mock_delete_file,
+                patch.object(db.session, "commit", side_effect=RuntimeError("db down")),
+                pytest.raises(RuntimeError, match="db down"),
+            ):
+                circle_service.update_circle(
+                    circle,
+                    admin,
+                    name=circle.name,
+                    description=circle.description,
+                    circle_type=circle.circle_type,
+                    delete_image=True,
+                )
+
+            mock_delete_file.assert_not_called()
+
+    def test_update_circle_deletes_old_image_after_replacing_it(self, app):
+        with app.app_context():
+            circle, admin = self._circle_with_admin("https://example.com/old.jpg")
+
+            with (
+                patch("app.services.circle_service.delete_file") as mock_delete_file,
+                patch("app.services.circle_service.is_valid_file_upload", return_value=True),
+                patch(
+                    "app.services.circle_service.upload_circle_image",
+                    return_value="https://example.com/new.jpg",
+                ),
+            ):
+                circle_service.update_circle(
+                    circle,
+                    admin,
+                    name=circle.name,
+                    description=circle.description,
+                    circle_type=circle.circle_type,
+                    image_file=object(),
+                )
+
+            assert circle.image_url == "https://example.com/new.jpg"
+            mock_delete_file.assert_called_once_with("https://example.com/old.jpg")
+
     def test_remove_member_rejects_self_removal(self, app):
         with app.app_context():
             admin = UserFactory()

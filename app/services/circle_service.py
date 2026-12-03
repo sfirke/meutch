@@ -380,16 +380,14 @@ def update_circle(
         country=country,
     )
 
+    old_image_url = circle.image_url
     image_removed = False
     image_updated = False
     if delete_image and circle.image_url:
-        delete_file(circle.image_url)
         circle.image_url = None
         image_removed = True
 
     if image_file and is_valid_file_upload(image_file):
-        if circle.image_url:
-            delete_file(circle.image_url)
         image_url = upload_circle_image(image_file)
         if image_url is None:
             raise InvalidActionError(
@@ -399,6 +397,8 @@ def update_circle(
         image_updated = True
 
     db.session.commit()
+    if old_image_url and circle.image_url != old_image_url:
+        delete_file(old_image_url)
     return {
         "circle": circle,
         "geocoding_failed": geocoding_failed,

@@ -1,6 +1,8 @@
 from datetime import UTC, date, datetime
 from unittest.mock import patch
 
+import pytest
+
 from app import db
 from app.models import ApiTokenFamily, LoanRequest, User, circle_members
 from app.services import account_service, api_token_service
@@ -40,6 +42,21 @@ class TestAccountService:
             assert user.deleted_at is not None
             assert user.email.startswith("deleted_")
             mock_email.assert_called_once()
+
+    def test_delete_user_account_keeps_images_when_commit_fails(self, app):
+        with app.app_context():
+            user = UserFactory(profile_image_url="https://example.com/profiles/user.jpg")
+            db.session.commit()
+
+            with (
+                patch("app.services.account_service.delete_file") as mock_delete_file,
+                patch("app.services.account_service.send_account_deletion_email"),
+                patch.object(db.session, "commit", side_effect=RuntimeError("db down")),
+                pytest.raises(RuntimeError, match="db down"),
+            ):
+                account_service.delete_user_account(user)
+
+            mock_delete_file.assert_not_called()
 
     def test_delete_user_account_leaves_nothing_to_sign_in_with(self, app):
         with app.app_context():

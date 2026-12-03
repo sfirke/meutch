@@ -73,6 +73,7 @@ def delete_user_account(user):
     CircleJoinRequest.query.filter_by(user_id=user.id).delete()
     Feedback.query.filter_by(reviewer_id=user.id).delete()
 
+    image_urls = []
     for item in user.items[:]:
         has_active_loans = (
             LoanRequest.query.filter_by(item_id=item.id, status="approved")
@@ -84,8 +85,7 @@ def delete_user_account(user):
         if has_active_loans:
             item.available = False
         else:
-            for image in item.images:
-                delete_file(image.url)
+            image_urls.extend(image.url for image in item.images)
 
             LoanRequest.query.filter_by(item_id=item.id).delete()
             # Delete messages via conversation lookup
@@ -110,7 +110,7 @@ def delete_user_account(user):
             db.session.delete(item)
 
     if user.profile_image_url:
-        delete_file(user.profile_image_url)
+        image_urls.append(user.profile_image_url)
 
     try:
         send_account_deletion_email(user_email, user_first_name)
@@ -122,6 +122,8 @@ def delete_user_account(user):
     user.email = f"deleted_{user.id}@deleted.meutch"
     _revoke_account_access(user)
     db.session.commit()
+    for url in image_urls:
+        delete_file(url)
 
 
 def _revoke_account_access(user):
