@@ -421,10 +421,11 @@ def leave_circle(circle, acting_user):
     circle.members.remove(acting_user)
 
     if len(circle.members) == 0:
-        if circle.image_url:
-            delete_file(circle.image_url)
+        image_url = circle.image_url
         db.session.delete(circle)
         db.session.commit()
+        if image_url:
+            delete_file(image_url)
         return {"circle_deleted": True}
 
     db.session.commit()

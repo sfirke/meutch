@@ -323,6 +323,32 @@ class TestCircleService:
             assert db.session.get(type(circle), circle.id) is None
             mock_delete_file.assert_called_once_with("https://example.com/circle.jpg")
 
+    def test_leave_circle_keeps_image_when_commit_fails(self, app):
+        with app.app_context():
+            user = UserFactory()
+            circle = CircleFactory(image_url="https://example.com/circle.jpg")
+            db.session.execute(
+                circle_members.insert().values(
+                    user_id=user.id,
+                    circle_id=circle.id,
+                    joined_at=datetime.now(UTC),
+                    is_admin=True,
+                )
+            )
+            db.session.commit()
+            circle_id = circle.id
+
+            with (
+                patch("app.services.circle_service.delete_file") as mock_delete_file,
+                patch.object(db.session, "commit", side_effect=RuntimeError("db down")),
+                pytest.raises(RuntimeError, match="db down"),
+            ):
+                circle_service.leave_circle(circle, user)
+
+            db.session.rollback()
+            mock_delete_file.assert_not_called()
+            assert db.session.get(Circle, circle_id) is not None
+
     def test_leave_circle_blocks_deleting_regional_circle(self, app):
         with app.app_context():
             user = UserFactory()
