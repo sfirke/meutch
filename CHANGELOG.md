@@ -9,6 +9,7 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 - Improve conversation select in the messaging view. The Select button is gone, now you tap an avatar, like on Gmail or Fastmail. Once one is selected, tapping other rows adds them, and shift-click selects a range ([#633](https://github.com/sfirke/meutch/pull/633)).
 
 ### Bug fixes
+- If saving a change failed partway, a circle, profile photo or item could be left pointing at an image that had already been deleted. This could happen when a circle was deleted after its last member left, when a circle's or profile's image was changed or removed, or when an account was deleted. Old images are now only removed once the change is saved. A new image that fails to upload no longer wipes out the old one. The "your account was deleted" email is now only sent once the deletion is saved ([#639](https://github.com/sfirke/meutch/pull/639)).
 - Leaving a circle as its last member now deletes the circle as intended. Before, it failed with an error if anyone had ever asked to join the circle ([#637](https://github.com/sfirke/meutch/pull/637)).
 - On a phone, the menu now slides in from the side and closes when you tap anywhere outside it, instead of staying open until you tapped the menu button again. That tap only closes the menu, so it no longer opens whatever was underneath ([#636](https://github.com/sfirke/meutch/pull/636)).
 
