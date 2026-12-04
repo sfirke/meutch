@@ -1085,7 +1085,9 @@ class CircleJoinRequest(db.Model):
     status = db.Column(db.String(20), default="pending")  # pending, approved, rejected
     created_at = db.Column(db.DateTime, default=func.now())
 
-    circle = db.relationship("Circle", backref="join_requests")
+    circle = db.relationship(
+        "Circle", backref=db.backref("join_requests", cascade="all, delete-orphan")
+    )
     user = db.relationship("User", backref="circle_join_requests")
 
 

@@ -181,6 +181,12 @@ footer::before {
     background-color: var(--ink);
 }
 
+/* An open dropdown toggle (the account menu) keeps ink text; Bootstrap would give it the active color. */
+.navbar-nav .nav-link.show {
+    color: var(--ink);
+    background-color: var(--teal-wash);
+}
+
 .navbar-nav .nav-link .badge {
     border: var(--outline) solid var(--ink);
     padding: 0.1rem 0.45rem;
@@ -318,11 +324,75 @@ footer::before {
     box-sizing: content-box;
 }
 
+/* Mobile menu: slides in from the right; tapping the backdrop closes it. */
 @media (max-width: 991.98px) {
-    .navbar-collapse {
-        max-height: calc(100dvh - 60px);
-        overflow-y: auto;
+    .navbar .offcanvas {
+        --bs-offcanvas-width: min(320px, 85vw);
+        --bs-offcanvas-bg: var(--paper);
+        --bs-offcanvas-color: var(--ink);
+        --bs-offcanvas-border-width: var(--outline);
+        --bs-offcanvas-border-color: var(--ink);
+        --bs-offcanvas-box-shadow: none;
     }
+
+    /* Same height as the navbar, so the close button lands where the menu button was. */
+    .navbar .offcanvas-header {
+        position: relative;
+        min-height: 60px;
+        padding: 0.7rem 1rem 0.65rem 0.75rem;
+    }
+
+    .navbar .offcanvas-header::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        background-image: var(--stitch);
+    }
+
+    .navbar .offcanvas-body {
+        padding: 0.75rem 0.75rem 1rem;
+    }
+
+    /* One left edge: icons sit in a column as wide as the avatar on the profile row. */
+    .navbar .offcanvas-body .nav-link .fa-fw {
+        width: 28px;
+        margin-right: 0.5rem;
+    }
+
+    .navbar .offcanvas-body .account-divider {
+        margin: 0.35rem 0.8rem;
+    }
+
+    .offcanvas-backdrop {
+        background-color: var(--ink);
+    }
+
+    .offcanvas-backdrop.show {
+        opacity: 0.4;
+    }
+}
+
+.nav-close {
+    width: 3.5rem;
+    height: 2.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    color: var(--ink);
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius);
+    font-size: 1.25rem;
+}
+
+.nav-close:hover,
+.nav-close:focus-visible {
+    background-color: var(--teal-wash);
+    color: var(--ink);
+    border-color: var(--ink);
 }
 
 /* Main content */
@@ -813,7 +883,8 @@ img[src$="/default_item_photo.png"] {
     background-color: var(--card-paper);
 }
 
-.form-check-input:checked {
+.form-check-input:checked,
+.form-check-input[type=checkbox]:indeterminate {
     background-color: var(--ink);
     border-color: var(--ink);
 }
@@ -1549,11 +1620,26 @@ footer::before {
     border-bottom: none;
 }
 
-.conversation-row:hover,
-.conversation-row.conversation-unread,
-.conversation-row:has(.conv-checkbox:checked) {
+.conversation-row.conversation-unread {
     background-color: var(--teal-wash);
     color: inherit;
+}
+
+/* Touch screens keep :hover on the last row touched, which reads as unread. */
+@media (hover: hover) {
+    .conversation-row:hover {
+        background-color: var(--teal-wash);
+        color: inherit;
+    }
+
+    .conversation-row:hover .conv-name {
+        text-decoration: underline;
+    }
+}
+
+/* After unread and hover, so a selected row always looks selected. */
+.conversation-row:has(.conv-checkbox:checked) {
+    background-color: var(--tangerine-wash);
 }
 
 .conversation-row:has(.stretched-link:focus-visible) {
@@ -1561,37 +1647,72 @@ footer::before {
     outline-offset: -2px;
 }
 
-.conversation-row:hover .conv-name {
-    text-decoration: underline;
-}
-
-/* Checkboxes stay out of the way until the Select button shows them. */
-.conversation-row .conv-checkbox-hitbox,
-.inbox-toolbar__select {
-    display: none;
-}
-
-.inbox-selecting .conversation-row .conv-checkbox-hitbox {
+/* The avatar doubles as the row's checkbox, above the stretched link. */
+.conv-select {
     position: relative;
     z-index: 2;
     display: flex;
+    flex-shrink: 0;
+    margin: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    user-select: none;
+}
+
+/* Stretch the tap target over the row's left edge, past the avatar circle. */
+.conv-select::before {
+    content: "";
+    position: absolute;
+    inset: -1rem -0.425rem -1rem -1.125rem;
+}
+
+/* While selecting, ring each avatar so it still shows who the row is. */
+.inbox-selecting .conv-select {
+    outline: var(--outline) dashed var(--ink);
+    outline-offset: 2px;
+}
+
+.conv-select:has(:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+
+.conv-select__check {
+    position: absolute;
+    inset: 0;
+    display: none;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
-    width: 40px;
-    height: 40px;
-    margin-right: -0.5rem;
-    cursor: pointer;
+    border: var(--outline) solid var(--ink);
+    border-radius: 50%;
+    background: var(--paper);
+    color: var(--line);
+}
+
+@media (hover: hover) {
+    .conv-select:hover .conv-select__check {
+        display: flex;
+    }
+}
+
+.conv-checkbox:focus-visible ~ .conv-select__check {
+    display: flex;
+}
+
+.conv-checkbox:checked ~ .conv-select__check {
+    display: flex;
+    background: var(--ink);
+    color: var(--paper);
+}
+
+.inbox-toolbar__select {
+    display: none;
 }
 
 .inbox-selecting .inbox-toolbar__select {
     display: block;
     margin-bottom: 0;
     white-space: nowrap;
-}
-
-.conversation-row .conv-checkbox {
-    margin: 0;
 }
 
 .conversation-row .conv-body {
@@ -2791,7 +2912,7 @@ footer::before {
 }
 
 @media (min-width: 992px) {
-    .landing-page .navbar-collapse .navbar-nav {
+    .landing-page .offcanvas-body .navbar-nav {
         margin-left: auto;
     }
 }
@@ -2865,6 +2986,39 @@ footer::before {
     font-size: 2rem;
     font-weight: 700;
     color: var(--ink);
+}
+
+/* --- Impact totals band --- */
+.landing-impact {
+    padding: 3.5rem 0 0;
+}
+
+.landing-impact-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+.landing-impact-stats {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.5rem 4rem;
+}
+
+.landing-impact-stats > div {
+    max-width: 260px;
+}
+
+.landing-impact-number {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 5vw, 2.75rem);
+    font-weight: 700;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+.landing-impact-unit {
+    font-size: 0.6em;
 }
 
 /* --- How-It-Works steps --- */

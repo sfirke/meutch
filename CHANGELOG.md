@@ -2,6 +2,21 @@
 
 Stay up on what's happening with Meutch. Improvements are constantly pushed to the main instance at https://meutch.com - this lets you know what changed since the last time you logged in.
 
+## December 2026
+
+### Features
+**Minor**:
+- Improve conversation select in the messaging view. The Select button is gone, now you tap an avatar, like on Gmail or Fastmail. Once one is selected, tapping other rows adds them, and shift-click selects a range ([#633](https://github.com/sfirke/meutch/pull/633)).
+- The digest email is easier to skim. Each section heading says what happened ("Giveaways posted", "Requests found") and each line is just the item and who posted it. Items without a photo no longer show the placeholder patch. Your own giveaways, requests and loans now appear too, marked "you", so you can see your post went out ([#625](https://github.com/sfirke/meutch/pull/625)).
+
+### Bug fixes
+- If saving a change failed partway, a circle, profile photo or item could be left pointing at an image that had already been deleted. This could happen when a circle was deleted after its last member left, when a circle's or profile's image was changed or removed, or when an account was deleted. Old images are now only removed once the change is saved. A new image that fails to upload no longer wipes out the old one. The "your account was deleted" email is now only sent once the deletion is saved ([#639](https://github.com/sfirke/meutch/pull/639)).
+- Leaving a circle as its last member now deletes the circle as intended. Before, it failed with an error if anyone had ever asked to join the circle ([#637](https://github.com/sfirke/meutch/pull/637)).
+- On a phone, the menu now slides in from the side and closes when you tap anywhere outside it, instead of staying open until you tapped the menu button again. That tap only closes the menu, so it no longer opens whatever was underneath ([#636](https://github.com/sfirke/meutch/pull/636)).
+
+### API development
+- Added `GET /api/v1/circles/<id>/join-requests` so circle admins can review pending join requests in the mobile app. Circle details now also say whether the circle has a location ([#637](https://github.com/sfirke/meutch/pull/637)).
+
 ## November 2026
 
 ### UI Redesign
@@ -13,7 +28,7 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 
 ### Features
 **Minor**:
-- The digest email is easier to skim. Each section heading says what happened ("Giveaways posted", "Requests found") and each line is just the item and who posted it. Items without a photo no longer show the placeholder patch. Your own giveaways, requests and loans now appear too, marked "you", so you can see your post went out ([#625](https://github.com/sfirke/meutch/pull/625)).
+- The homepage now shows roughly how much money Meutch members have saved by borrowing and rehoming things instead of buying them, and the estimated emissions that avoided. The numbers are estimates made from each item's description and photos, and there's a link to a write-up of how they're worked out ([#617](https://github.com/sfirke/meutch/pull/617), [#620](https://github.com/sfirke/meutch/pull/620), [#623](https://github.com/sfirke/meutch/pull/623)).
 
 ### API development
 - Added `GET /api/v1/messages/unread-count` so the mobile app can show how many unread messages you have as soon as you log in, without loading the inbox first. It's the same count as the web navbar ([#610](https://github.com/sfirke/meutch/pull/610)).

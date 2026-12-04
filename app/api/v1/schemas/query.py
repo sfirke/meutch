@@ -109,6 +109,10 @@ class CircleListQuerySchema(PaginationQuerySchema):
     )
 
 
+class CircleJoinRequestListQuerySchema(PaginationQuerySchema):
+    """Query parameters for an admin's list of a circle's pending join requests."""
+
+
 class ConversationListQuerySchema(PaginationQuerySchema):
     """Query parameters for paginated inbox summaries."""
 
