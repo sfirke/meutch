@@ -15,9 +15,9 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 
 ### API development
 - Added `GET /api/v1/circles/<id>/join-requests` so circle admins can review pending join requests in the mobile app. Circle details now also say whether the circle has a location ([#637](https://github.com/sfirke/meutch/pull/637)).
-- `POST /api/v1/auth/register` now requires `age_confirm: true`, the same age confirmation the website's sign up form asks for.
-- Added `GET /api/v1/circles/recommendations` so the mobile app can suggest circles to join during onboarding, ranked the same way as the website (nearby regional circles first), with the join button label and a short summary of what members are sharing.
-- `GET /api/v1/circles/<id>` now shows a secret circle to a signed-in member who isn't in it yet, like the website does when someone opens a shared link, so they can ask to join. They see the circle but not its members, and secret circles still never appear in any list or search.
+- `POST /api/v1/auth/register` now requires `age_confirm: true`, the same age confirmation the website's sign up form asks for ([#642](https://github.com/sfirke/meutch/pull/642)).
+- Added `GET /api/v1/circles/recommendations` so the mobile app can suggest circles to join during onboarding, ranked the same way as the website (nearby regional circles first), with the join button label and a short summary of what members are sharing ([#642](https://github.com/sfirke/meutch/pull/642)).
+- `GET /api/v1/circles/<id>` now shows a secret circle to a signed-in member who isn't in it yet, like the website does when someone opens a shared link, so they can ask to join. They see the circle but not its members, and secret circles still never appear in any list or search ([#642](https://github.com/sfirke/meutch/pull/642)).
 
 ## November 2026
 
