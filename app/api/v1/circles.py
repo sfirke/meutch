@@ -180,13 +180,18 @@ def list_circle_recommendations():
     recommendations = build_circle_recommendations(current_user, limit=query_data["limit"])
 
     circles = [recommendation["circle"] for recommendation in recommendations]
-    admin_pending_counts = get_admin_circle_pending_counts(current_user.id)
-    memberships = get_user_circle_memberships(current_user.id)
     pending_requests_by_circle = _fetch_pending_requests_by_circle(
         current_user.id, [circle.id for circle in circles]
     )
+    # Recommendations never include a circle the user belongs to (admins are
+    # members too), so there are no memberships or admin counts to look up.
     for circle in circles:
-        _annotate_circle(circle, admin_pending_counts, pending_requests_by_circle, memberships)
+        _annotate_circle(
+            circle,
+            admin_pending_counts={},
+            pending_requests_by_circle=pending_requests_by_circle,
+            memberships={},
+        )
 
     return CIRCLE_RECOMMENDATION_LIST_RESPONSE_SCHEMA.dump({"recommendations": recommendations})
 
