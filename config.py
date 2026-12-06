@@ -231,6 +231,11 @@ class Config:
     REMEMBER_COOKIE_DURATION = timedelta(days=30)
     REMEMBER_COOKIE_REFRESH_EACH_REQUEST = False
 
+    # How long a form's CSRF token stays valid. Flask-WTF's default is one hour, which
+    # rejects forms on pages left open over lunch; 12 hours covers a working day while
+    # still capping how long a leaked token is usable.
+    WTF_CSRF_TIME_LIMIT = 12 * 60 * 60
+
     # Ceiling on the size of any request body, enforced by Werkzeug as it reads the
     # stream rather than by trusting the Content-Length header. Gunicorn sets
     # wsgi.input_terminated, so without this a chunked request that declares no
