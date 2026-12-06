@@ -11,7 +11,7 @@ from sqlalchemy.engine import Engine
 
 from app import db
 from app.models import Circle, CircleJoinRequest, circle_members
-from tests.factories import CircleFactory, CircleJoinRequestFactory, UserFactory
+from tests.factories import CircleFactory, CircleJoinRequestFactory, ItemFactory, UserFactory
 
 from .api_test_helpers import auth_headers, login_api_user
 
@@ -113,11 +113,12 @@ class TestApiCircles:
         assert members_by_id[str(other_member_id)]["user"]["profile_viewable"] is True
         assert members_by_id[str(viewer_id)]["user"]["profile_viewable"] is False
 
-    def test_circle_detail_returns_404_for_secret_circle_non_member(self, client, app):
+    def test_circle_detail_previews_secret_circle_for_non_member(self, client, app):
+        """Like the website, a non-member with the id sees the circle but not its members."""
         with app.app_context():
             viewer = UserFactory(email_confirmed=True)
             member = UserFactory()
-            circle = CircleFactory(circle_type="secret")
+            circle = CircleFactory(circle_type="secret", name="Hidden Circle")
             circle.members.append(member)
             db.session.commit()
             access_token = login_api_user(client, viewer.email)
@@ -125,6 +126,93 @@ class TestApiCircles:
 
         response = client.get(
             f"/api/v1/circles/{circle_id}",
+            headers=auth_headers(access_token),
+        )
+
+        assert response.status_code == 200
+        payload = response.get_json()["circle"]
+        assert payload["id"] == str(circle_id)
+        assert payload["name"] == "Hidden Circle"
+        assert payload["circle_type"] == "secret"
+        assert payload["requires_join_approval"] is True
+        assert payload["member_count"] == 1
+        assert payload["is_member"] is False
+        assert payload["is_admin"] is False
+        assert payload["can_view_members"] is False
+        assert payload["members"] == []
+        assert payload["members_total"] == 0
+        assert payload["pending_join_request"] is None
+        assert payload["has_pending_join_request"] is False
+
+    def test_circle_detail_shows_members_of_secret_circle_to_member(self, client, app):
+        with app.app_context():
+            viewer = UserFactory(email_confirmed=True)
+            other = UserFactory()
+            circle = CircleFactory(circle_type="secret")
+            _add_circle_membership(circle, viewer)
+            _add_circle_membership(circle, other)
+            db.session.commit()
+            access_token = login_api_user(client, viewer.email)
+            circle_id = circle.id
+
+        response = client.get(
+            f"/api/v1/circles/{circle_id}",
+            headers=auth_headers(access_token),
+        )
+
+        assert response.status_code == 200
+        payload = response.get_json()["circle"]
+        assert payload["is_member"] is True
+        assert payload["can_view_members"] is True
+        assert payload["members_total"] == 2
+        assert len(payload["members"]) == 2
+
+    def test_secret_circle_non_member_sees_own_pending_request(self, client, app):
+        with app.app_context():
+            viewer = UserFactory(email_confirmed=True)
+            admin = UserFactory()
+            circle = CircleFactory(circle_type="secret")
+            _add_circle_membership(circle, admin, is_admin=True)
+            db.session.commit()
+            access_token = login_api_user(client, viewer.email)
+            circle_id = circle.id
+
+        join_response = client.post(
+            f"/api/v1/circles/{circle_id}/join",
+            json={"message": "A neighbor shared the link."},
+            headers=auth_headers(access_token),
+        )
+        assert join_response.status_code == 200
+        assert join_response.get_json()["membership_status"] == "pending"
+
+        response = client.get(
+            f"/api/v1/circles/{circle_id}",
+            headers=auth_headers(access_token),
+        )
+
+        assert response.status_code == 200
+        payload = response.get_json()["circle"]
+        assert payload["is_member"] is False
+        assert payload["can_view_members"] is False
+        assert payload["members"] == []
+        assert payload["has_pending_join_request"] is True
+        assert payload["pending_join_request"]["status"] == "pending"
+        assert payload["pending_join_request"]["message"] == "A neighbor shared the link."
+
+        join_requests_response = client.get(
+            f"/api/v1/circles/{circle_id}/join-requests",
+            headers=auth_headers(access_token),
+        )
+        assert join_requests_response.status_code == 404
+
+    def test_circle_detail_unknown_circle_returns_404(self, client, app):
+        with app.app_context():
+            viewer = UserFactory(email_confirmed=True)
+            db.session.commit()
+            access_token = login_api_user(client, viewer.email)
+
+        response = client.get(
+            f"/api/v1/circles/{uuid.uuid4()}",
             headers=auth_headers(access_token),
         )
 
@@ -1103,3 +1191,208 @@ class TestApiCircleListQueryCost:
         several = self._join_request_statements(client, app, 4)
 
         assert len(several) == len(one)
+
+
+RECOMMENDATIONS_URL = "/api/v1/circles/recommendations"
+# Ann Arbor, MI: public city-center coordinates used as a fixture location.
+HOME_COORDS = {"latitude": 42.2808, "longitude": -83.7430}
+
+
+class TestApiCircleRecommendations:
+    """Circle recommendations for onboarding, ranked like the website."""
+
+    def _get(self, client, access_token, query=""):
+        return client.get(f"{RECOMMENDATIONS_URL}{query}", headers=auth_headers(access_token))
+
+    def test_requires_authentication(self, client, app):
+        response = client.get(RECOMMENDATIONS_URL)
+
+        assert response.status_code == 401
+
+    def test_route_is_not_swallowed_by_circle_detail(self, client, app):
+        with app.app_context():
+            viewer = UserFactory(email_confirmed=True)
+            db.session.commit()
+            access_token = login_api_user(client, viewer.email)
+
+        response = self._get(client, access_token)
+
+        assert response.status_code == 200
+        assert set(response.get_json()) == {"recommendations"}
+
+    def test_member_without_circles_gets_recommendations_in_contract_shape(self, client, app):
+        with app.app_context():
+            viewer = UserFactory(email_confirmed=True)
+            owner = UserFactory()
+            open_circle = CircleFactory(circle_type="open", name="Open Circle")
+            closed_circle = CircleFactory(circle_type="closed", name="Closed Circle")
+            _add_circle_membership(open_circle, owner, is_admin=True)
+            _add_circle_membership(closed_circle, owner, is_admin=True)
+            ItemFactory(owner=owner)
+            db.session.commit()
+            access_token = login_api_user(client, viewer.email)
+            open_circle_id = str(open_circle.id)
+            closed_circle_id = str(closed_circle.id)
+
+        response = self._get(client, access_token)
+
+        assert response.status_code == 200
+        payload = response.get_json()
+        assert set(payload) == {"recommendations"}
+        by_id = {entry["circle"]["id"]: entry for entry in payload["recommendations"]}
+        assert set(by_id) == {open_circle_id, closed_circle_id}
+        for entry in payload["recommendations"]:
+            assert set(entry) == {"circle", "join_label", "activity_text"}
+        assert by_id[open_circle_id]["join_label"] == "Join circle"
+        assert by_id[closed_circle_id]["join_label"] == "Request to join"
+        assert by_id[open_circle_id]["activity_text"] == "1 borrowable item"
+        circle = by_id[open_circle_id]["circle"]
+        assert circle["name"] == "Open Circle"
+        assert circle["member_count"] == 1
+        assert circle["is_member"] is False
+        assert circle["has_pending_join_request"] is False
+        assert circle["distance_miles"] is None
+        assert "members" not in circle
+
+    def test_activity_text_is_null_without_activity(self, client, app):
+        with app.app_context():
+            viewer = UserFactory(email_confirmed=True)
+            CircleFactory(circle_type="open")
+            db.session.commit()
+            access_token = login_api_user(client, viewer.email)
+
+        response = self._get(client, access_token)
+
+        assert response.status_code == 200
+        [entry] = response.get_json()["recommendations"]
+        assert entry["activity_text"] is None
+
+    def test_reports_callers_pending_request(self, client, app):
+        with app.app_context():
+            viewer = UserFactory(email_confirmed=True)
+            circle = CircleFactory(circle_type="closed")
+            db.session.add(CircleJoinRequestFactory(circle=circle, user=viewer, status="pending"))
+            db.session.commit()
+            access_token = login_api_user(client, viewer.email)
+
+        response = self._get(client, access_token)
+
+        [entry] = response.get_json()["recommendations"]
+        assert entry["circle"]["has_pending_join_request"] is True
+
+    def test_pins_nearby_regional_circle_first(self, client, app):
+        with app.app_context():
+            viewer = UserFactory(email_confirmed=True, **HOME_COORDS)
+            # About 0.1 miles away: ranks first among ordinary recommendations.
+            CircleFactory(
+                circle_type="open", name="Next Door Circle", latitude=42.2823, longitude=-83.7430
+            )
+            # About 2.8 miles away, but the viewer is inside its region.
+            CircleFactory(
+                circle_type="open",
+                name="Regional Circle",
+                latitude=42.3208,
+                longitude=-83.7430,
+                is_regional=True,
+                regional_radius_miles=25,
+            )
+            db.session.commit()
+            access_token = login_api_user(client, viewer.email)
+
+        response = self._get(client, access_token)
+
+        assert response.status_code == 200
+        recommendations = response.get_json()["recommendations"]
+        assert [entry["circle"]["name"] for entry in recommendations] == [
+            "Regional Circle",
+            "Next Door Circle",
+        ]
+        regional = recommendations[0]["circle"]
+        assert regional["is_regional"] is True
+        assert regional["regional_radius_miles"] == 25
+        assert regional["distance"] == "2-5 mi"
+        assert recommendations[1]["circle"]["is_regional"] is False
+
+    def test_user_without_location_gets_recommendations_without_distance(self, client, app):
+        with app.app_context():
+            viewer = UserFactory(email_confirmed=True)
+            CircleFactory(
+                circle_type="open",
+                name="Regional Circle",
+                is_regional=True,
+                regional_radius_miles=25,
+                **HOME_COORDS,
+            )
+            db.session.commit()
+            access_token = login_api_user(client, viewer.email)
+
+        response = self._get(client, access_token)
+
+        assert response.status_code == 200
+        [entry] = response.get_json()["recommendations"]
+        assert entry["circle"]["name"] == "Regional Circle"
+        assert entry["circle"]["distance_miles"] is None
+        assert entry["circle"]["distance"] is None
+
+    def test_excludes_joined_and_secret_circles(self, client, app):
+        with app.app_context():
+            viewer = UserFactory(email_confirmed=True)
+            joined = CircleFactory(circle_type="open", name="Joined Circle")
+            _add_circle_membership(joined, viewer)
+            CircleFactory(circle_type="secret", name="Secret Circle")
+            CircleFactory(circle_type="open", name="Other Circle")
+            db.session.commit()
+            access_token = login_api_user(client, viewer.email)
+
+        response = self._get(client, access_token)
+
+        assert response.status_code == 200
+        names = [entry["circle"]["name"] for entry in response.get_json()["recommendations"]]
+        assert names == ["Other Circle"]
+
+    def test_member_of_every_listed_circle_gets_empty_list(self, client, app):
+        with app.app_context():
+            viewer = UserFactory(email_confirmed=True)
+            joined = CircleFactory(circle_type="open")
+            _add_circle_membership(joined, viewer)
+            CircleFactory(circle_type="secret")
+            db.session.commit()
+            access_token = login_api_user(client, viewer.email)
+
+        response = self._get(client, access_token)
+
+        assert response.status_code == 200
+        assert response.get_json() == {"recommendations": []}
+
+    def test_limit_defaults_to_four_and_is_respected(self, client, app):
+        with app.app_context():
+            viewer = UserFactory(email_confirmed=True)
+            for _ in range(6):
+                CircleFactory(circle_type="open")
+            db.session.commit()
+            access_token = login_api_user(client, viewer.email)
+
+        default = self._get(client, access_token)
+        two = self._get(client, access_token, "?limit=2")
+        one = self._get(client, access_token, "?limit=1")
+
+        assert len(default.get_json()["recommendations"]) == 4
+        assert len(two.get_json()["recommendations"]) == 2
+        assert len(one.get_json()["recommendations"]) == 1
+        assert (
+            one.get_json()["recommendations"][0]["circle"]["id"]
+            == default.get_json()["recommendations"][0]["circle"]["id"]
+        )
+
+    def test_rejects_invalid_limit(self, client, app):
+        with app.app_context():
+            viewer = UserFactory(email_confirmed=True)
+            db.session.commit()
+            access_token = login_api_user(client, viewer.email)
+
+        for query in ("?limit=0", "?limit=5", "?limit=abc"):
+            response = self._get(client, access_token, query)
+            assert response.status_code == 422, query
+            error = response.get_json()["error"]
+            assert error["code"] == "VALIDATION_ERROR"
+            assert "limit" in error["details"]
