@@ -2,7 +2,12 @@
 
 from marshmallow import ValidationError, fields, validate, validates_schema
 
-from app.api.v1.schemas.base import ApiDateTime, ApiSchema, validate_location_method_fields
+from app.api.v1.schemas.base import (
+    ApiBoolean,
+    ApiDateTime,
+    ApiSchema,
+    validate_location_method_fields,
+)
 from app.api.v1.schemas.users import UserIdentitySchema
 from app.models import User
 from app.services.auth_service import (
@@ -71,7 +76,7 @@ class RegisterRequestSchema(ApiSchema):
 
     # Mirrors the web sign-up checkbox: clients must send an explicit true. Missing,
     # null and false all fail on this field with the web form's wording.
-    age_confirm = fields.Boolean(
+    age_confirm = ApiBoolean(
         required=True,
         validate=validate.Equal(True, error=AGE_CONFIRM_REQUIRED_MESSAGE),
         error_messages={
