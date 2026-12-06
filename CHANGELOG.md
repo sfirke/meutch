@@ -16,6 +16,7 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 
 ### API development
 - Added `GET /api/v1/circles/<id>/join-requests` so circle admins can review pending join requests in the mobile app. Circle details now also say whether the circle has a location ([#637](https://github.com/sfirke/meutch/pull/637)).
+- When someone can't see a circle's member list, `GET /api/v1/circles/<id>` now returns `null` for `members_total`, `members_page` and `members_pages` instead of 0, so a hidden list can't be mistaken for an empty one. `member_count` still gives the circle's size ([#643](https://github.com/sfirke/meutch/pull/643)).
 
 ## November 2026
 
