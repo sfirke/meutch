@@ -99,11 +99,15 @@ def _annotate_circle_detail(circle, members_page=1, members_per_page=20):
     circle.api_can_view_members = should_show_circle_members(
         circle, current_user, is_member=circle.api_is_member
     )
+    # A caller who can't see the member list gets null paging fields rather
+    # than 0, so "hidden" can't be mistaken for "no members". member_count
+    # still gives the circle's size.
     circle.api_members = []
-    circle.api_members_total = 0
-    circle.api_members_page = members_page
-    circle.api_members_pages = 0
+    circle.api_members_total = None
+    circle.api_members_page = None
+    circle.api_members_pages = None
     if circle.api_can_view_members:
+        circle.api_members_page = members_page
         pagination = get_paginated_circle_members(
             circle.id, page=members_page, per_page=members_per_page
         )

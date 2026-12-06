@@ -85,8 +85,15 @@ class TestApiCircles:
         )
 
         assert response.status_code == 200
-        assert response.get_json()["circle"]["can_view_members"] is False
-        assert response.get_json()["circle"]["members"] == []
+        payload = response.get_json()["circle"]
+        assert payload["can_view_members"] is False
+        assert payload["members"] == []
+        # Hidden, not empty: the paging fields are null, and member_count still
+        # gives the circle's size.
+        assert payload["members_total"] is None
+        assert payload["members_page"] is None
+        assert payload["members_pages"] is None
+        assert payload["member_count"] == 1
 
     def test_circle_detail_marks_other_member_profile_viewable(self, client, app):
         with app.app_context():
@@ -113,8 +120,31 @@ class TestApiCircles:
         assert members_by_id[str(other_member_id)]["user"]["profile_viewable"] is True
         assert members_by_id[str(viewer_id)]["user"]["profile_viewable"] is False
 
-    def test_circle_detail_previews_secret_circle_for_non_member(self, client, app):
-        """Like the website, a non-member with the id sees the circle but not its members."""
+    def test_circle_detail_pages_members_for_member_of_closed_circle(self, client, app):
+        with app.app_context():
+            viewer = UserFactory(email_confirmed=True)
+            circle = CircleFactory(circle_type="closed")
+            circle.members.append(viewer)
+            for _ in range(2):
+                circle.members.append(UserFactory())
+            db.session.commit()
+            access_token = login_api_user(client, viewer.email)
+            circle_id = circle.id
+
+        response = client.get(
+            f"/api/v1/circles/{circle_id}?members_page=2&members_per_page=2",
+            headers=auth_headers(access_token),
+        )
+
+        assert response.status_code == 200
+        payload = response.get_json()["circle"]
+        assert payload["can_view_members"] is True
+        assert payload["members_total"] == 3
+        assert payload["members_page"] == 2
+        assert payload["members_pages"] == 2
+        assert len(payload["members"]) == 1
+
+    def test_circle_detail_returns_404_for_secret_circle_non_member(self, client, app):
         with app.app_context():
             viewer = UserFactory(email_confirmed=True)
             member = UserFactory()
@@ -140,7 +170,9 @@ class TestApiCircles:
         assert payload["is_admin"] is False
         assert payload["can_view_members"] is False
         assert payload["members"] == []
-        assert payload["members_total"] == 0
+        assert payload["members_total"] is None
+        assert payload["members_page"] is None
+        assert payload["members_pages"] is None
         assert payload["pending_join_request"] is None
         assert payload["has_pending_join_request"] is False
 
