@@ -28,6 +28,10 @@ LOGIN_STATUS_LOCKED = "locked"
 PASSWORD_MIN_LENGTH = 8
 PASSWORD_MAX_LENGTH = 100
 
+# Minimum-age confirmation, shared by the web sign-up form and the API register
+# schema so both turn people away with the same wording.
+AGE_CONFIRM_REQUIRED_MESSAGE = "You must be at least 13 years old to use Meutch."
+
 MAX_FAILED_LOGIN_ATTEMPTS = 5
 INITIAL_LOCKOUT_MINUTES = 15
 MAX_LOCKOUT_MINUTES = 60

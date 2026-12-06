@@ -125,6 +125,8 @@ class TestApiLoginPasswordValidation:
                 "first_name": "New",
                 "last_name": "Short",
                 "password": "short12",
+                "location_method": "skip",
+                "age_confirm": True,
             },
         )
 

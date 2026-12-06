@@ -22,14 +22,20 @@ from app.api.v1.schemas.circles import (
     CircleLeaveResponseSchema,
     CircleMemberRemovalResponseSchema,
     CircleMutationResponseSchema,
+    CircleRecommendationListResponseSchema,
     CircleSummarySchema,
     CircleWritePayloadSchema,
 )
-from app.api.v1.schemas.query import CircleJoinRequestListQuerySchema, CircleListQuerySchema
+from app.api.v1.schemas.query import (
+    CircleJoinRequestListQuerySchema,
+    CircleListQuerySchema,
+    CircleRecommendationQuerySchema,
+)
 from app.models import Circle, CircleJoinRequest, User
 from app.services import circle_service
 from app.services.exceptions import AuthorizationError
 from app.utils.circle_queries import (
+    build_circle_recommendations,
     get_admin_circle_pending_counts,
     get_listed_circles,
     get_paginated_circle_members,
@@ -41,6 +47,8 @@ from app.utils.pagination import ListPagination
 
 CIRCLE_LIST_QUERY_SCHEMA = CircleListQuerySchema()
 CIRCLE_SUMMARY_SCHEMA = CircleSummarySchema(many=True)
+CIRCLE_RECOMMENDATION_QUERY_SCHEMA = CircleRecommendationQuerySchema()
+CIRCLE_RECOMMENDATION_LIST_RESPONSE_SCHEMA = CircleRecommendationListResponseSchema()
 CIRCLE_DETAIL_RESPONSE_SCHEMA = CircleDetailResponseSchema()
 CIRCLE_WRITE_PAYLOAD_SCHEMA = CircleWritePayloadSchema()
 CIRCLE_MUTATION_RESPONSE_SCHEMA = CircleMutationResponseSchema()
@@ -158,14 +166,47 @@ def list_circles():
     )
 
 
+@bp.get("/circles/recommendations")
+@jwt_required()
+@read_limit()
+def list_circle_recommendations():
+    """Return circles recommended to the authenticated user, best first.
+
+    Uses the same ranking as the website's circle onboarding (pinned regional
+    circles first). Secret circles and circles the user already belongs to are
+    never recommended. Whether to show onboarding is left to the client.
+    """
+    query_data = load_query_data(CIRCLE_RECOMMENDATION_QUERY_SCHEMA)
+    recommendations = build_circle_recommendations(current_user, limit=query_data["limit"])
+
+    circles = [recommendation["circle"] for recommendation in recommendations]
+    pending_requests_by_circle = _fetch_pending_requests_by_circle(
+        current_user.id, [circle.id for circle in circles]
+    )
+    # Recommendations never include a circle the user belongs to (admins are
+    # members too), so there are no memberships or admin counts to look up.
+    for circle in circles:
+        _annotate_circle(
+            circle,
+            admin_pending_counts={},
+            pending_requests_by_circle=pending_requests_by_circle,
+            memberships={},
+        )
+
+    return CIRCLE_RECOMMENDATION_LIST_RESPONSE_SCHEMA.dump({"recommendations": recommendations})
+
+
 @bp.get("/circles/<uuid:circle_id>")
 @jwt_required()
 @read_limit()
 def get_circle(circle_id):
-    """Return circle details for the authenticated user."""
+    """Return circle details for the authenticated user.
+
+    Like the website, a signed-in non-member may open a secret circle by its
+    id (shared out of band); they see its summary but not its members. Secret
+    circles still never appear in any list.
+    """
     circle = db.get_or_404(Circle, circle_id)
-    if circle.circle_type == "secret" and not circle.has_member(current_user):
-        abort(404)
     members_page = request.args.get("members_page", 1, type=int)
     members_per_page = request.args.get("members_per_page", 20, type=int)
     circle = _annotate_circle_detail(
