@@ -170,7 +170,9 @@ class TestApiCircles:
         assert payload["is_admin"] is False
         assert payload["can_view_members"] is False
         assert payload["members"] == []
-        assert payload["members_total"] == 0
+        assert payload["members_total"] is None
+        assert payload["members_page"] is None
+        assert payload["members_pages"] is None
         assert payload["pending_join_request"] is None
         assert payload["has_pending_join_request"] is False
 
