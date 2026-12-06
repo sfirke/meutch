@@ -129,6 +129,23 @@ class CircleDetailSchema(CircleSummarySchema):
         return getattr(circle, "api_members_pages", None)
 
 
+class CircleRecommendationSchema(ApiSchema):
+    """One recommended circle, with the call to action the website shows."""
+
+    circle = fields.Nested(CircleSummarySchema(), required=True)
+    join_label = fields.String(required=True)
+    activity_text = fields.Method("get_activity_text", allow_none=True)
+
+    def get_activity_text(self, recommendation):
+        return recommendation.get("visible_display_text") or None
+
+
+class CircleRecommendationListResponseSchema(ApiSchema):
+    """Response for circle recommendations, in recommendation order."""
+
+    recommendations = fields.List(fields.Nested(CircleRecommendationSchema()), required=True)
+
+
 class CircleDetailResponseSchema(ApiSchema):
     """Wrapper for circle detail responses."""
 
