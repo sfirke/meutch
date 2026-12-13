@@ -207,6 +207,9 @@ def register():
 
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
+    if current_user.is_authenticated:
+        return redirect(_get_post_login_redirect_target(current_user, request.args.get("next")))
+
     form = LoginForm()
     if form.validate_on_submit():
         authentication_result = auth_service.authenticate_user(

@@ -1222,6 +1222,168 @@ class TestCSRFErrorHandler:
             assert b"session has expired" in response.data or b"log in again" in response.data
 
 
+class TestCSRFErrorForSignedInUsers:
+    """A stale form must not send a user who is still signed in to the login page.
+
+    Covers the two ways a signed-in user ends up holding a token the server rejects:
+    the page sat open past WTF_CSRF_TIME_LIMIT, or the browser restarted and dropped
+    the session cookie while the remember-me cookie kept them signed in.
+    """
+
+    ORIGIN = "https://localhost:5000"
+
+    @pytest.fixture
+    def csrf_app(self, app):
+        from app import create_app
+        from conftest import TestConfig
+
+        class CSRFEnabledConfig(TestConfig):
+            WTF_CSRF_ENABLED = True
+            WTF_CSRF_CHECK_DEFAULT = True
+
+        csrf_app = create_app(CSRFEnabledConfig)
+        with csrf_app.app_context():
+            yield csrf_app
+
+    @staticmethod
+    def _token(html):
+        return re.search(rb'name="csrf_token" type="hidden" value="([^"]+)"', html).group(1)
+
+    def _sign_in(self, client, user, remember=False):
+        # The app runs as https here, so Flask-WTF also requires a same-site Referer.
+        client.environ_base["HTTP_REFERER"] = f"{self.ORIGIN}/login"
+        data = {
+            "email": user.email,
+            "password": TEST_PASSWORD,
+            "csrf_token": self._token(client.get("/login").data).decode(),
+        }
+        if remember:
+            data["remember_device"] = "y"
+        response = client.post("/login", data=data)
+        assert response.status_code == 302
+        assert "/login" not in response.location
+
+    def _post_profile(self, client, token, referrer="/profile"):
+        client.environ_base["HTTP_REFERER"] = (
+            referrer if referrer.startswith("http") else f"{self.ORIGIN}{referrer}"
+        )
+        return client.post("/profile", data={"csrf_token": token, "first_name": "Changed"})
+
+    def test_token_older_than_limit_sends_user_back_to_the_page(self, csrf_app):
+        user = UserFactory(email_confirmed=True)
+        db.session.commit()
+        client = csrf_app.test_client()
+        # Sign in and load the page as if it all happened just past the limit ago.
+        # Backdating the visit, rather than moving the clock forward for the submit,
+        # keeps the session cookie's own signature in the past where Flask accepts it.
+        # The sign-in is backdated too because the test's shared app context makes
+        # Flask-WTF reuse the token it generated for the login form.
+        opened_at = time.time() - csrf_app.config["WTF_CSRF_TIME_LIMIT"] - 60
+        with patch("time.time", return_value=opened_at):
+            self._sign_in(client, user)
+            token = self._token(client.get("/profile").data).decode()
+
+        response = self._post_profile(client, token, referrer="/profile?tab=settings")
+
+        assert response.status_code == 302
+        assert response.location == "/profile?tab=settings"
+        page = client.get(response.location).data
+        assert b"That page was out of date" in page
+        assert b"log in again" not in page
+        db.session.refresh(user)
+        assert user.first_name != "Changed"
+
+    def test_token_from_before_browser_restart_sends_remembered_user_back(self, csrf_app):
+        user = UserFactory(email_confirmed=True)
+        db.session.commit()
+        client = csrf_app.test_client()
+        self._sign_in(client, user, remember=True)
+        token = self._token(client.get("/profile").data).decode()
+
+        # Closing the browser drops the session cookie; the remember-me cookie stays.
+        client.delete_cookie("session", domain="localhost")
+        response = self._post_profile(client, token)
+
+        assert response.status_code == 302
+        assert response.location == "/profile"
+        assert b"That page was out of date" in client.get("/profile").data
+
+    def test_foreign_referrer_falls_back_to_home(self, csrf_app):
+        user = UserFactory(email_confirmed=True)
+        db.session.commit()
+        client = csrf_app.test_client()
+        self._sign_in(client, user)
+
+        response = self._post_profile(client, "bogus", referrer="https://evil.example/profile")
+
+        assert response.status_code == 302
+        assert response.location == "/"
+
+    def test_token_stays_valid_for_most_of_a_day(self, csrf_app):
+        assert csrf_app.config["WTF_CSRF_TIME_LIMIT"] == 12 * 60 * 60
+
+        user = UserFactory(email_confirmed=True)
+        db.session.commit()
+        client = csrf_app.test_client()
+        eleven_hours_ago = time.time() - 11 * 60 * 60
+        with patch("time.time", return_value=eleven_hours_ago):
+            self._sign_in(client, user)
+            token = self._token(client.get("/profile").data).decode()
+
+        response = self._post_profile(client, token)
+
+        assert response.status_code in (200, 302)
+        if response.status_code == 302:
+            assert response.location.startswith("/profile")
+        assert b"That page was out of date" not in client.get("/profile").data
+
+
+class TestLoginPageWhenSignedIn:
+    """A user who is already signed in is sent on from /login rather than shown the form."""
+
+    def test_signed_in_user_is_redirected_home(self, client, app, auth_user):
+        with app.app_context():
+            user = auth_user()
+            circle = CircleFactory()
+            circle.members.append(user)
+            db.session.commit()
+            login_user(client, user.email)
+
+            response = client.get("/login")
+
+            assert response.status_code == 302
+            assert response.location == "/"
+
+    def test_signed_in_user_follows_safe_next(self, client, app, auth_user):
+        with app.app_context():
+            user = auth_user()
+            login_user(client, user.email)
+
+            response = client.get("/login?next=/profile")
+
+            assert response.status_code == 302
+            assert response.location == "/profile"
+
+    def test_signed_in_user_ignores_unsafe_next(self, client, app, auth_user):
+        with app.app_context():
+            user = auth_user()
+            circle = CircleFactory()
+            circle.members.append(user)
+            db.session.commit()
+            login_user(client, user.email)
+
+            response = client.get("/login?next=https://evil.example/")
+
+            assert response.status_code == 302
+            assert response.location == "/"
+
+    def test_signed_out_user_sees_the_form(self, client):
+        response = client.get("/login")
+
+        assert response.status_code == 200
+        assert b"Remember this device" in response.data
+
+
 class TestAccountDeletion:
     """Test account deletion functionality."""
 

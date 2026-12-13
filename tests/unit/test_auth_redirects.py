@@ -58,3 +58,27 @@ class TestIsSafeUrl:
     )
     def test_rejects_everything_else(self, target):
         assert is_safe_url(target) is False
+
+
+class TestLocalReferrerPath:
+    @pytest.mark.parametrize(
+        ("referrer", "expected"),
+        [
+            ("https://localhost:5000/profile", "/profile"),
+            ("https://localhost:5000/find?q=drill&page=2", "/find?q=drill&page=2"),
+            ("https://localhost:5000", "/"),
+            ("https://evil.example/profile", None),
+            ("https://localhost:5000.evil.example/profile", None),
+            ("https://localhost:5000//evil.example", None),
+            ("not a url", None),
+            (None, None),
+        ],
+    )
+    def test_only_same_host_paths_are_returned(self, app, referrer, expected):
+        from flask import request
+
+        from app.utils.safe_redirect import local_referrer_path
+
+        headers = {"Referer": referrer} if referrer else {}
+        with app.test_request_context("/profile", method="POST", headers=headers):
+            assert local_referrer_path(request) == expected
