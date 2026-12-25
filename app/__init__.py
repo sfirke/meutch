@@ -2,6 +2,7 @@ import logging
 import os
 import sys
 from datetime import UTC, datetime
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from flask import Flask, flash, redirect, render_template, request, url_for
@@ -130,6 +131,22 @@ def create_app(config_class=None):
         app.cli.add_command(impact)
     except ImportError as e:
         print(f"Warning: Could not import CLI commands: {e}")
+
+    @app.before_request
+    def redirect_www_to_server_name():
+        # Login cookies belong to a single hostname, so serving pages on both would give
+        # people two separate logins.
+        server_name = app.config["SERVER_NAME"]
+        if (
+            server_name
+            and request.host == f"www.{server_name}"
+            and request.method in ("GET", "HEAD")
+            and not is_api_request_path(request.path)
+        ):
+            url = urlsplit(request.url)._replace(
+                scheme=app.config["PREFERRED_URL_SCHEME"], netloc=server_name
+            )
+            return redirect(url.geturl(), code=301)
 
     # Define the user loader callback
     @login_manager.user_loader
