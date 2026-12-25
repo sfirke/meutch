@@ -1377,6 +1377,18 @@ class TestLoginPageWhenSignedIn:
             assert response.status_code == 302
             assert response.location == "/"
 
+    def test_submitting_login_for_another_account_names_the_signed_in_one(self, client, app):
+        with app.app_context():
+            signed_in = UserFactory(email_confirmed=True)
+            other = UserFactory(email_confirmed=True)
+            db.session.commit()
+            login_user(client, signed_in.email)
+
+            response = login_user(client, other.email)
+
+            expected = f"You&#39;re already logged in as {signed_in.email}. To switch accounts, log out first."
+            assert expected in response.get_data(as_text=True)
+
     def test_signed_out_user_sees_the_form(self, client):
         response = client.get("/login")
 

@@ -208,6 +208,11 @@ def register():
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
     if current_user.is_authenticated:
+        if request.method == "POST":
+            flash(
+                f"You're already logged in as {current_user.email}. To switch accounts, log out first.",
+                "warning",
+            )
         return redirect(_get_post_login_redirect_target(current_user, request.args.get("next")))
 
     form = LoginForm()
