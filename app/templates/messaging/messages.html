@@ -36,7 +36,6 @@
         {# ── Consolidated Control Bar ────────────────────────────────── #}
         <div id="inbox">
         <div class="inbox-toolbar">
-            <button type="button" class="btn btn-sm btn-outline-secondary" id="select-mode-toggle" aria-pressed="false">Select</button>
             <div class="form-check inbox-toolbar__select">
                 <input class="form-check-input" type="checkbox" id="select-all">
                 <label class="form-check-label" for="select-all">Select all</label>
@@ -74,14 +73,14 @@
             {% for convo in conversations %}
                 <div class="conversation-row {% if convo.unread_count > 0 %}conversation-unread{% endif %}">
 
-                    {# Checkbox in a 40px hitbox, sitting above the row's stretched link #}
-                    <label class="conv-checkbox-hitbox">
-                        <input class="form-check-input conversation-checkbox conv-checkbox" type="checkbox"
-                               value="{{ convo.latest_message.conversation_id }}" aria-label="Select conversation">
+                    {# The avatar is the checkbox, sitting above the row's stretched link #}
+                    <label class="conv-select">
+                        <input class="conversation-checkbox conv-checkbox visually-hidden" type="checkbox"
+                               value="{{ convo.latest_message.conversation_id }}"
+                               aria-label="Select conversation with {{ convo.other_user.full_name if convo.other_user else 'Unknown User' }}">
+                        {{ avatar(convo.other_user.full_name if convo.other_user else none, convo.other_user.profile_image_url if convo.other_user else none, size="lg", extra_class="conv-avatar") }}
+                        <span class="conv-select__check" aria-hidden="true"><i class="fas fa-check"></i></span>
                     </label>
-
-                    {# Avatar #}
-                    {{ avatar(convo.other_user.full_name if convo.other_user else none, convo.other_user.profile_image_url if convo.other_user else none, size="lg", extra_class="conv-avatar") }}
 
                     <div class="conv-body">
                         <div class="conv-body__header">
@@ -169,6 +168,7 @@
 
     {# ── Bulk Action Bar (sticky, hidden by default) ─────────────────── #}
     <div class="bulk-action-bar" id="bulk-action-bar">
+        <button type="button" class="btn-close btn-close-white" id="bulk-clear" aria-label="Clear selection"></button>
         <span><strong id="selected-count">0</strong> selected</span>
         {% if is_archived_view %}
         <form method="POST" action="{{ url_for('main.bulk_unarchive', status=current_status, page=pagination.page, sort=current_sort) }}" class="d-inline">

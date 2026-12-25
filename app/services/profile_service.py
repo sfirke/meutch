@@ -31,14 +31,11 @@ def update_profile(
     if last_name is not None:
         user.last_name = last_name.strip()
 
-    if delete_image and user.profile_image_url:
-        delete_file(user.profile_image_url)
+    old_image_url = user.profile_image_url
+    if delete_image:
         user.profile_image_url = None
 
     if profile_image:
-        if user.profile_image_url:
-            delete_file(user.profile_image_url)
-
         image_url = upload_profile_image(profile_image)
         if image_url:
             user.profile_image_url = image_url
@@ -64,6 +61,8 @@ def update_profile(
         db.session.add(web_link)
 
     db.session.commit()
+    if old_image_url and user.profile_image_url != old_image_url:
+        delete_file(old_image_url)
 
     if (user.first_name, user.last_name) != old_name:
         log_event(

@@ -31,7 +31,11 @@ from app.forms_shared import (
     CountryChoice,
 )
 from app.models import User
-from app.services.auth_service import PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
+from app.services.auth_service import (
+    AGE_CONFIRM_REQUIRED_MESSAGE,
+    PASSWORD_MAX_LENGTH,
+    PASSWORD_MIN_LENGTH,
+)
 from app.utils.name_plausibility import IMPLAUSIBLE_NAME_MESSAGE, implausible_name_reason
 
 logger = logging.getLogger(__name__)
@@ -202,7 +206,7 @@ class RegistrationForm(FlaskForm):
     age_confirm = BooleanField(
         "I confirm I am at least 13 years old",
         validators=[
-            DataRequired(message="You must be at least 13 years old to use Meutch."),
+            DataRequired(message=AGE_CONFIRM_REQUIRED_MESSAGE),
         ],
     )
     submit = SubmitField("Sign up")

@@ -26,9 +26,9 @@ here first.
 | `--muted` | `#5b6a6e` | Secondary text |
 | `--teal` | `#4fd1c7` | Primary actions, "do something" |
 | `--teal-deep` | `#0f5f5c` | Links and teal text on light backgrounds, small info badges |
-| `--teal-wash` | `#dcf5f1` | Hover, unread and selected backgrounds |
+| `--teal-wash` | `#dcf5f1` | Hover and unread backgrounds |
 | `--tangerine` | `#f6ad55` | Requests, stitches, landing hero |
-| `--tangerine-wash` | `#fdeeda` | Soft orange sections |
+| `--tangerine-wash` | `#fdeeda` | Soft orange sections, selected rows |
 | `--purple` | `#6d5698` | Unread counts and other new-activity markers, avatar and accent color |
 | `--purple-wash` | `#ece6f5` | Soft purple backgrounds |
 | `--emerald` | `#198754` | Giveaways |

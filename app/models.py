@@ -446,10 +446,13 @@ class Item(db.Model):
     )
 
     @property
+    def photo_url(self):
+        """The item's first real photo, or None (no placeholder)."""
+        return self.images[0].url if self.images else None
+
+    @property
     def image(self):
-        if self.images:
-            return self.images[0].url
-        return url_for("static", filename="img/default_item_photo.png")
+        return self.photo_url or url_for("static", filename="img/default_item_photo.png")
 
     @property
     def current_loan(self):
@@ -1082,7 +1085,9 @@ class CircleJoinRequest(db.Model):
     status = db.Column(db.String(20), default="pending")  # pending, approved, rejected
     created_at = db.Column(db.DateTime, default=func.now())
 
-    circle = db.relationship("Circle", backref="join_requests")
+    circle = db.relationship(
+        "Circle", backref=db.backref("join_requests", cascade="all, delete-orphan")
+    )
     user = db.relationship("User", backref="circle_join_requests")
 
 

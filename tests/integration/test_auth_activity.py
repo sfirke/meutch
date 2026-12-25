@@ -269,6 +269,7 @@ class TestBlockedApiRegistration:
             "last_name": "Person",
             "password": "somepassword123",
             "location_method": "skip",
+            "age_confirm": True,
         }
         data.update(overrides)
         return client.post("/api/v1/auth/register", json=data)

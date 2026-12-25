@@ -4,8 +4,22 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 
 ## December 2026
 
+### Features
+**Minor**:
+- Improve conversation select in the messaging view. The Select button is gone, now you tap an avatar, like on Gmail or Fastmail. Once one is selected, tapping other rows adds them, and shift-click selects a range ([#633](https://github.com/sfirke/meutch/pull/633)).
+- The digest email is easier to skim. Each section heading says what happened ("Giveaways posted", "Requests found") and each line is just the item and who posted it. Items without a photo no longer show the placeholder patch. Your own giveaways, requests and loans now appear too, marked "you", so you can see your post went out ([#625](https://github.com/sfirke/meutch/pull/625)).
+
 ### Bug fixes
+- If saving a change failed partway, a circle, profile photo or item could be left pointing at an image that had already been deleted. This could happen when a circle was deleted after its last member left, when a circle's or profile's image was changed or removed, or when an account was deleted. Old images are now only removed once the change is saved. A new image that fails to upload no longer wipes out the old one. The "your account was deleted" email is now only sent once the deletion is saved ([#639](https://github.com/sfirke/meutch/pull/639)).
+- Leaving a circle as its last member now deletes the circle as intended. Before, it failed with an error if anyone had ever asked to join the circle ([#637](https://github.com/sfirke/meutch/pull/637)).
 - On a phone, the menu now slides in from the side and closes when you tap anywhere outside it, instead of staying open until you tapped the menu button again. That tap only closes the menu, so it no longer opens whatever was underneath ([#636](https://github.com/sfirke/meutch/pull/636)).
+
+### API development
+- Added `GET /api/v1/circles/<id>/join-requests` so circle admins can review pending join requests in the mobile app. Circle details now also say whether the circle has a location ([#637](https://github.com/sfirke/meutch/pull/637)).
+- `POST /api/v1/auth/register` now requires `age_confirm: true`, the same age confirmation the website's sign up form asks for ([#642](https://github.com/sfirke/meutch/pull/642)).
+- Added `GET /api/v1/circles/recommendations` so the mobile app can suggest circles to join during onboarding, ranked the same way as the website (nearby regional circles first), with the join button label and a short summary of what members are sharing ([#642](https://github.com/sfirke/meutch/pull/642)).
+- `GET /api/v1/circles/<id>` now shows a secret circle to a signed-in member who isn't in it yet, like the website does when someone opens a shared link, so they can ask to join. They see the circle but not its members, and secret circles still never appear in any list or search ([#642](https://github.com/sfirke/meutch/pull/642)).
+- When someone can't see a circle's member list, `GET /api/v1/circles/<id>` now returns `null` for `members_total`, `members_page` and `members_pages` instead of 0, so a hidden list can't be mistaken for an empty one. `member_count` still gives the circle's size ([#643](https://github.com/sfirke/meutch/pull/643)).
 
 ## November 2026
 

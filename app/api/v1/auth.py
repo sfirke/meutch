@@ -86,6 +86,8 @@ def register():
     except ValidationError as error:
         _log_implausible_name_registration(error)
         raise
+    # The schema has already required an explicit true; account creation has no use for it.
+    registration_data.pop("age_confirm")
     registration_result = api_token_service.register_api_user(**registration_data)
     return (
         REGISTRATION_RESPONSE_SCHEMA.dump(
