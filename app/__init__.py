@@ -8,7 +8,7 @@ from flask import Flask, flash, redirect, render_template, request, url_for
 from flask_jwt_extended import JWTManager
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
-from flask_login import LoginManager
+from flask_login import LoginManager, current_user
 from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf import CSRFProtect
@@ -24,6 +24,7 @@ from app.context_processors import (
     inject_total_pending,
     inject_unread_messages_count,
 )
+from app.utils.safe_redirect import local_referrer_path
 from config import config
 
 db = SQLAlchemy()
@@ -196,6 +197,14 @@ def create_app(config_class=None):
 
     @app.errorhandler(CSRFError)
     def handle_csrf_error(e):
+        # A CSRF failure usually means the form's token outlived its session: the page
+        # sat open past WTF_CSRF_TIME_LIMIT, or the browser restarted and dropped the
+        # session cookie while the remember-me cookie kept the user signed in. A
+        # signed-in user only needs to reload the page, so send them back to it rather
+        # than to a login form they don't need.
+        if current_user.is_authenticated:
+            flash("That page was out of date, so nothing was saved. Please try again.", "warning")
+            return redirect(local_referrer_path(request) or url_for("main.index"))
         flash("Your session has expired. Please log in again to continue.", "warning")
         return redirect(url_for("auth.login"))
 
