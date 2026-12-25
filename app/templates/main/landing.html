@@ -29,16 +29,10 @@
                     </a>
                 </div>
             </div>
-            <!-- Right: two sample feed cards -->
-            <div class="col-lg-5">
-                <div class="d-grid gap-3 text-start">
-                    {{ feed_card("Nicki S.", "lent out", "3 h ago", "Sawhorses",
-                        description="Pair of Toughbuilt C700 sawhorses / job site table. Comes with a scrap of OSB that works as a current table top.",
-                        tag="on_loan", image_url=url_for('static', filename='img/sawhorses.jpg'), heading="h3") }}
-                    {{ feed_card("George H.", "listed a giveaway", "6 h ago", "Wavelength party game",
-                        description="Complete and in great shape, we just never play it anymore. Would love it to go to a good home.",
-                        tag="giveaway", distance="0.8 mi", image_url=url_for('static', filename='img/wavelength_game.jpg'), heading="h3") }}
-                </div>
+            <!-- Right: large logo -->
+            <div class="col-lg-5 d-flex justify-content-center align-items-center">
+                <img src="{{ url_for('static', filename='img/logo_handshake.png') }}"
+                     alt="Meutch handshake logo" class="landing-hero-logo">
             </div>
         </div>
     </div>
@@ -55,6 +49,12 @@
         <div class="row justify-content-center">
             <div class="col-lg-7">
                 <div class="d-grid gap-3">
+                    {{ feed_card("Nicki S.", "lent out", "3 h ago", "Sawhorses",
+                        description="Pair of Toughbuilt C700 sawhorses / job site table. Comes with a scrap of OSB that works as a current table top.",
+                        tag="on_loan", image_url=url_for('static', filename='img/sawhorses.jpg'), heading="h3") }}
+                    {{ feed_card("George H.", "listed a giveaway", "6 h ago", "Wavelength party game",
+                        description="Complete and in great shape, we just never play it anymore. Would love it to go to a good home.",
+                        tag="giveaway", distance="0.8 mi", image_url=url_for('static', filename='img/wavelength_game.jpg'), heading="h3") }}
                     {{ feed_card("Sam F.", "joined a circle", "1 d ago", "Workantile Co-working",
                         avatar_url=url_for('static', filename='img/sam_avatar.jpg'),
                         description="Members and alumni of Ann Arbor's member-run co-working community.",

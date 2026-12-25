@@ -79,8 +79,9 @@ A black outline means an object you can press, or something deliberately set
 apart, like a tag or a framed photo.
 
 - **Every ink outline is `--outline` wide (1.5px).** That covers buttons, inputs,
-  menus, dialogs, tags, avatars, photos and the logo tile. Keyboard focus rings
-  stay 2px so they're easy to see.
+  menus, dialogs, tags, avatars, photos and the logo tile. The one exception is
+  the large landing logo, at twice that. Keyboard focus rings stay 2px so they're
+  easy to see.
 - **Buttons:** `--ink` outline. Primary buttons are filled teal. Others have
   no fill, except on a colored band such as the landing hero, where they use
   `btn-light` so they don't disappear into it. Each view gets one primary
