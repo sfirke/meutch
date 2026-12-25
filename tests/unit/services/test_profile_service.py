@@ -1,5 +1,7 @@
 from unittest.mock import patch
 
+import pytest
+
 from app import db
 from app.models import ActivityLog, User, UserWebLink
 from app.services import profile_service
@@ -138,6 +140,45 @@ class TestProfileService:
             assert result.image_upload_failed is False
             assert user.profile_image_url == "https://example.com/new.jpg"
             mock_delete.assert_called_once_with("https://example.com/old.jpg")
+
+    def test_update_profile_keeps_old_image_when_upload_fails(self, app):
+        with app.app_context():
+            user = UserFactory(profile_image_url="https://example.com/old.jpg")
+            db.session.commit()
+
+            with (
+                patch("app.services.profile_service.delete_file") as mock_delete,
+                patch("app.services.profile_service.upload_profile_image", return_value=None),
+            ):
+                result = profile_service.update_profile(
+                    user,
+                    about_me=user.about_me,
+                    links=[],
+                    profile_image=object(),
+                )
+
+            assert result.image_upload_failed is True
+            assert user.profile_image_url == "https://example.com/old.jpg"
+            mock_delete.assert_not_called()
+
+    def test_update_profile_keeps_removed_image_when_commit_fails(self, app):
+        with app.app_context():
+            user = UserFactory(profile_image_url="https://example.com/old.jpg")
+            db.session.commit()
+
+            with (
+                patch("app.services.profile_service.delete_file") as mock_delete,
+                patch.object(db.session, "commit", side_effect=RuntimeError("db down")),
+                pytest.raises(RuntimeError, match="db down"),
+            ):
+                profile_service.update_profile(
+                    user,
+                    about_me=user.about_me,
+                    links=[],
+                    delete_image=True,
+                )
+
+            mock_delete.assert_not_called()
 
     def test_update_profile_reports_failed_profile_image_upload(self, app):
         with app.app_context():

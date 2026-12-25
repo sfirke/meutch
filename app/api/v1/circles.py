@@ -2,6 +2,7 @@
 
 from flask import abort, request
 from flask_jwt_extended import jwt_required
+from sqlalchemy.orm import joinedload
 
 from app import db
 from app.api.v1 import bp
@@ -16,17 +17,25 @@ from app.api.v1.schemas.circles import (
     CircleDetailResponseSchema,
     CircleJoinRequestActionResponseSchema,
     CircleJoinRequestCreateSchema,
+    CircleJoinRequestSummarySchema,
     CircleJoinResponseSchema,
     CircleLeaveResponseSchema,
     CircleMemberRemovalResponseSchema,
     CircleMutationResponseSchema,
+    CircleRecommendationListResponseSchema,
     CircleSummarySchema,
     CircleWritePayloadSchema,
 )
-from app.api.v1.schemas.query import CircleListQuerySchema
+from app.api.v1.schemas.query import (
+    CircleJoinRequestListQuerySchema,
+    CircleListQuerySchema,
+    CircleRecommendationQuerySchema,
+)
 from app.models import Circle, CircleJoinRequest, User
 from app.services import circle_service
+from app.services.exceptions import AuthorizationError
 from app.utils.circle_queries import (
+    build_circle_recommendations,
     get_admin_circle_pending_counts,
     get_listed_circles,
     get_paginated_circle_members,
@@ -38,10 +47,14 @@ from app.utils.pagination import ListPagination
 
 CIRCLE_LIST_QUERY_SCHEMA = CircleListQuerySchema()
 CIRCLE_SUMMARY_SCHEMA = CircleSummarySchema(many=True)
+CIRCLE_RECOMMENDATION_QUERY_SCHEMA = CircleRecommendationQuerySchema()
+CIRCLE_RECOMMENDATION_LIST_RESPONSE_SCHEMA = CircleRecommendationListResponseSchema()
 CIRCLE_DETAIL_RESPONSE_SCHEMA = CircleDetailResponseSchema()
 CIRCLE_WRITE_PAYLOAD_SCHEMA = CircleWritePayloadSchema()
 CIRCLE_MUTATION_RESPONSE_SCHEMA = CircleMutationResponseSchema()
 CIRCLE_JOIN_REQUEST_CREATE_SCHEMA = CircleJoinRequestCreateSchema()
+CIRCLE_JOIN_REQUEST_LIST_QUERY_SCHEMA = CircleJoinRequestListQuerySchema()
+CIRCLE_JOIN_REQUEST_SUMMARY_SCHEMA = CircleJoinRequestSummarySchema(many=True)
 CIRCLE_JOIN_RESPONSE_SCHEMA = CircleJoinResponseSchema()
 CIRCLE_JOIN_REQUEST_ACTION_RESPONSE_SCHEMA = CircleJoinRequestActionResponseSchema()
 CIRCLE_CANCEL_JOIN_REQUEST_RESPONSE_SCHEMA = CircleCancelJoinRequestResponseSchema()
@@ -86,11 +99,15 @@ def _annotate_circle_detail(circle, members_page=1, members_per_page=20):
     circle.api_can_view_members = should_show_circle_members(
         circle, current_user, is_member=circle.api_is_member
     )
+    # A caller who can't see the member list gets null paging fields rather
+    # than 0, so "hidden" can't be mistaken for "no members". member_count
+    # still gives the circle's size.
     circle.api_members = []
-    circle.api_members_total = 0
-    circle.api_members_page = members_page
-    circle.api_members_pages = 0
+    circle.api_members_total = None
+    circle.api_members_page = None
+    circle.api_members_pages = None
     if circle.api_can_view_members:
+        circle.api_members_page = members_page
         pagination = get_paginated_circle_members(
             circle.id, page=members_page, per_page=members_per_page
         )
@@ -153,14 +170,47 @@ def list_circles():
     )
 
 
+@bp.get("/circles/recommendations")
+@jwt_required()
+@read_limit()
+def list_circle_recommendations():
+    """Return circles recommended to the authenticated user, best first.
+
+    Uses the same ranking as the website's circle onboarding (pinned regional
+    circles first). Secret circles and circles the user already belongs to are
+    never recommended. Whether to show onboarding is left to the client.
+    """
+    query_data = load_query_data(CIRCLE_RECOMMENDATION_QUERY_SCHEMA)
+    recommendations = build_circle_recommendations(current_user, limit=query_data["limit"])
+
+    circles = [recommendation["circle"] for recommendation in recommendations]
+    pending_requests_by_circle = _fetch_pending_requests_by_circle(
+        current_user.id, [circle.id for circle in circles]
+    )
+    # Recommendations never include a circle the user belongs to (admins are
+    # members too), so there are no memberships or admin counts to look up.
+    for circle in circles:
+        _annotate_circle(
+            circle,
+            admin_pending_counts={},
+            pending_requests_by_circle=pending_requests_by_circle,
+            memberships={},
+        )
+
+    return CIRCLE_RECOMMENDATION_LIST_RESPONSE_SCHEMA.dump({"recommendations": recommendations})
+
+
 @bp.get("/circles/<uuid:circle_id>")
 @jwt_required()
 @read_limit()
 def get_circle(circle_id):
-    """Return circle details for the authenticated user."""
+    """Return circle details for the authenticated user.
+
+    Like the website, a signed-in non-member may open a secret circle by its
+    id (shared out of band); they see its summary but not its members. Secret
+    circles still never appear in any list.
+    """
     circle = db.get_or_404(Circle, circle_id)
-    if circle.circle_type == "secret" and not circle.has_member(current_user):
-        abort(404)
     members_page = request.args.get("members_page", 1, type=int)
     members_per_page = request.args.get("members_per_page", 20, type=int)
     circle = _annotate_circle_detail(
@@ -244,6 +294,41 @@ def join_circle(circle_id):
             "membership_status": "pending" if join_request else "member",
             "join_request": join_request,
         }
+    )
+
+
+@bp.get("/circles/<uuid:circle_id>/join-requests")
+@jwt_required()
+@read_limit()
+def list_join_requests(circle_id):
+    """Return a circle's pending join requests, oldest first, for its admins."""
+    circle = db.get_or_404(Circle, circle_id)
+    if circle.circle_type == "secret" and not circle.has_member(current_user):
+        abort(404)
+    if not circle.is_admin(current_user):
+        raise AuthorizationError("You must be an admin to view join requests.")
+    query_data = load_query_data(CIRCLE_JOIN_REQUEST_LIST_QUERY_SCHEMA)
+    pagination = (
+        CircleJoinRequest.query.options(joinedload(CircleJoinRequest.user))
+        .filter(
+            CircleJoinRequest.circle_id == circle.id,
+            CircleJoinRequest.status == "pending",
+        )
+        .order_by(CircleJoinRequest.created_at.asc(), CircleJoinRequest.id)
+        .paginate(
+            page=query_data["page"],
+            per_page=query_data["per_page"],
+            error_out=False,
+        )
+    )
+    return build_collection_response(
+        "join_requests",
+        dump_with_viewable_profiles(
+            CIRCLE_JOIN_REQUEST_SUMMARY_SCHEMA,
+            pagination.items,
+            [join_request.user_id for join_request in pagination.items],
+        ),
+        pagination=pagination,
     )
 
 

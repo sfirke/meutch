@@ -8,6 +8,7 @@ from werkzeug.datastructures import MultiDict
 from app import db
 from app.models import ApiTokenFamily, User
 from app.services import api_token_service
+from app.services.auth_service import AGE_CONFIRM_REQUIRED_MESSAGE
 from tests.factories import UserFactory
 
 
@@ -292,6 +293,7 @@ class TestApiAuth:
                 "last_name": "User",
                 "password": "newpassword123",
                 "location_method": "skip",
+                "age_confirm": True,
             },
         )
 
@@ -363,6 +365,7 @@ class TestApiAuth:
                 "last_name": "User",
                 "password": "somepassword123",
                 "location_method": "skip",
+                "age_confirm": True,
             },
         )
 
@@ -387,6 +390,7 @@ class TestApiAuth:
                 "last_name": "User",
                 "password": "somepassword123",
                 "location_method": "skip",
+                "age_confirm": True,
             },
         )
 
@@ -405,6 +409,7 @@ class TestApiAuth:
                 "last_name": "XgpaMpyjmoggqgJDEW",
                 "password": "somepassword123",
                 "location_method": "skip",
+                "age_confirm": True,
             },
         )
 
@@ -414,3 +419,55 @@ class TestApiAuth:
         assert set(payload["error"]["details"]) == {"first_name", "last_name"}
         with app.app_context():
             assert User.query.filter_by(email="generated-name@example.com").count() == 0
+
+    @staticmethod
+    def _age_confirm_payload(email, **overrides):
+        payload = {
+            "email": email,
+            "first_name": "Age",
+            "last_name": "Check",
+            "password": "somepassword123",
+            "location_method": "skip",
+        }
+        payload.update(overrides)
+        return payload
+
+    def test_register_requires_age_confirm(self, client, app):
+        response = client.post(
+            "/api/v1/auth/register",
+            json=self._age_confirm_payload("age-missing@example.com"),
+        )
+
+        assert response.status_code == 422
+        payload = response.get_json()
+        assert payload["error"]["code"] == "VALIDATION_ERROR"
+        assert payload["error"]["details"] == {"age_confirm": [AGE_CONFIRM_REQUIRED_MESSAGE]}
+        with app.app_context():
+            assert User.query.filter_by(email="age-missing@example.com").count() == 0
+
+    def test_register_rejects_false_age_confirm_with_web_wording(self, client, app):
+        response = client.post(
+            "/api/v1/auth/register",
+            json=self._age_confirm_payload("age-false@example.com", age_confirm=False),
+        )
+
+        assert response.status_code == 422
+        payload = response.get_json()
+        assert payload["error"]["code"] == "VALIDATION_ERROR"
+        # Same text the web sign-up form shows for an unticked age checkbox.
+        assert payload["error"]["details"] == {
+            "age_confirm": ["You must be at least 13 years old to use Meutch."]
+        }
+        with app.app_context():
+            assert User.query.filter_by(email="age-false@example.com").count() == 0
+
+    def test_register_accepts_true_age_confirm(self, client, app):
+        response = client.post(
+            "/api/v1/auth/register",
+            json=self._age_confirm_payload("age-true@example.com", age_confirm=True),
+        )
+
+        assert response.status_code == 201
+        assert response.get_json()["user"]["email"] == "age-true@example.com"
+        with app.app_context():
+            assert User.query.filter_by(email="age-true@example.com").count() == 1

@@ -2,7 +2,9 @@
  * Messaging inbox — checkbox selection &amp; bulk action bar.
  *
  * Behaviour:
- *  - The "Select" button shows the checkboxes. Leaving select mode clears them.
+ *  - Each avatar is a checkbox. Checking one starts select mode, where a
+ *    click anywhere on a row toggles it; unchecking the last, the clear
+ *    button or Escape ends it. Shift-click selects a range.
  *  - "Select all" toggles every conversation checkbox on the page.
  *  - Changing any individual checkbox updates the bulk-action bar.
  *  - The bulk-action bar is sticky at the bottom of the viewport;
@@ -15,6 +17,7 @@
     'use strict';
 
     function init() {
+        var inbox = document.getElementById('inbox');
         var selectAll = document.getElementById('select-all');
         var checkboxes = document.querySelectorAll('.conversation-checkbox');
         var bulkBar = document.getElementById('bulk-action-bar');
@@ -29,7 +32,7 @@
         var markReadForm = document.getElementById('bulk-mark-read-form');
         var markUnreadForm = document.getElementById('bulk-mark-unread-form');
 
-        if (!checkboxes.length || !bulkBar) return;
+        if (!checkboxes.length || !bulkBar || !inbox) return;
 
         /**
          * Collect the values of all checked conversation checkboxes.
@@ -109,6 +112,12 @@
             var ids = getCheckedIds();
             var count = ids.length;
 
+            inbox.classList.toggle('inbox-selecting', count > 0);
+            if (selectAll) {
+                selectAll.checked = count === checkboxes.length;
+                selectAll.indeterminate = count > 0 && count < checkboxes.length;
+            }
+
             if (count > 0) {
                 bulkBar.classList.add('bulk-action-bar--visible');
                 if (selectedCount) selectedCount.textContent = count;
@@ -120,33 +129,78 @@
             }
         }
 
-        // Select mode: the checkboxes stay hidden until asked for.
-        var inbox = document.getElementById('inbox');
-        var selectToggle = document.getElementById('select-mode-toggle');
-        if (inbox && selectToggle) {
-            selectToggle.addEventListener('click', function () {
-                var selecting = inbox.classList.toggle('inbox-selecting');
-                selectToggle.textContent = selecting ? 'Cancel' : 'Select';
-                selectToggle.setAttribute('aria-pressed', selecting ? 'true' : 'false');
-                if (!selecting) {
-                    checkboxes.forEach(function (cb) { cb.checked = false; });
-                    if (selectAll) selectAll.checked = false;
-                    updateBulkBar();
-                }
-            });
+        function clearSelection() {
+            checkboxes.forEach(function (cb) { cb.checked = false; });
+            lastClicked = null;
+            updateBulkBar();
         }
 
         // "Select all" checkbox
         if (selectAll) {
             selectAll.addEventListener('change', function () {
                 checkboxes.forEach(function (cb) { cb.checked = selectAll.checked; });
+                lastClicked = null;
                 updateBulkBar();
             });
         }
 
+        // Shift-click sets every row between this one and the last one clicked.
+        var boxes = Array.prototype.slice.call(checkboxes);
+        var lastClicked = null;
+        function pick(cb, shiftKey) {
+            if (shiftKey && lastClicked && lastClicked !== cb) {
+                var a = boxes.indexOf(lastClicked);
+                var b = boxes.indexOf(cb);
+                boxes.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(function (box) {
+                    box.checked = cb.checked;
+                });
+            }
+            lastClicked = cb;
+        }
         checkboxes.forEach(function (cb) {
+            cb.addEventListener('click', function (event) {
+                pick(cb, event.shiftKey);
+            });
             cb.addEventListener('change', updateBulkBar);
+            // Firefox ignores a shift-click on a label, so toggle the box ourselves.
+            cb.closest('.conv-select').addEventListener('click', function (event) {
+                if (!event.shiftKey || event.target === cb) return;
+                event.preventDefault();
+                cb.checked = !cb.checked;
+                pick(cb, true);
+                updateBulkBar();
+            });
         });
+
+        // While selecting, a click on a row toggles it instead of opening it.
+        // Enter on the link (detail 0) still opens the conversation.
+        var list = document.querySelector('.conversation-list');
+        if (list) {
+            list.addEventListener('click', function (event) {
+                var link = event.target.closest('.stretched-link');
+                if (!link || !inbox.classList.contains('inbox-selecting')) return;
+                if (event.ctrlKey || event.metaKey || event.detail === 0) return;
+                event.preventDefault();
+                var cb = link.closest('.conversation-row').querySelector('.conversation-checkbox');
+                cb.checked = !cb.checked;
+                pick(cb, event.shiftKey);
+                updateBulkBar();
+            });
+        }
+
+        var clearButton = document.getElementById('bulk-clear');
+        if (clearButton) clearButton.addEventListener('click', clearSelection);
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key !== 'Escape' || !inbox.classList.contains('inbox-selecting')) return;
+            // Leave an Escape that is closing a menu or dialog alone.
+            if (event.defaultPrevented || document.querySelector('.dropdown-menu.show, .modal.show, .offcanvas.show')) return;
+            clearSelection();
+        });
+
+        // The browser can restore ticked boxes on reload or back/forward.
+        updateBulkBar();
+        window.addEventListener('pageshow', updateBulkBar);
     }
 
     if (document.readyState === 'loading') {

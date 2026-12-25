@@ -31,6 +31,12 @@ class CircleMemberSummarySchema(ApiSchema):
     is_admin = fields.Boolean(required=True)
 
 
+class CircleJoinRequestSummarySchema(PendingJoinRequestSchema):
+    """A join request as a circle admin sees it, with the requester."""
+
+    user = fields.Nested(UserSummarySchema(), required=True)
+
+
 _PENDING_JOIN_REQUEST_SCHEMA = PendingJoinRequestSchema()
 _CIRCLE_MEMBER_SUMMARY_SCHEMA = CircleMemberSummarySchema(many=True)
 
@@ -88,13 +94,14 @@ class CircleSummarySchema(ApiSchema):
 class CircleDetailSchema(CircleSummarySchema):
     """Expanded circle representation for detail reads."""
 
+    has_location = fields.Boolean(required=True, attribute="is_geocoded")
     can_view_members = fields.Method("get_can_view_members")
     is_last_member = fields.Method("get_is_last_member")
     pending_join_request = fields.Method("get_pending_join_request", allow_none=True)
     members = fields.Method("get_members")
-    members_total = fields.Method("get_members_total")
-    members_page = fields.Method("get_members_page")
-    members_pages = fields.Method("get_members_pages")
+    members_total = fields.Method("get_members_total", allow_none=True)
+    members_page = fields.Method("get_members_page", allow_none=True)
+    members_pages = fields.Method("get_members_pages", allow_none=True)
 
     def get_can_view_members(self, circle):
         return getattr(circle, "api_can_view_members", False)
@@ -111,14 +118,32 @@ class CircleDetailSchema(CircleSummarySchema):
     def get_members(self, circle):
         return _CIRCLE_MEMBER_SUMMARY_SCHEMA.dump(getattr(circle, "api_members", []))
 
+    # The members_* paging fields are null when can_view_members is false.
     def get_members_total(self, circle):
-        return getattr(circle, "api_members_total", 0)
+        return getattr(circle, "api_members_total", None)
 
     def get_members_page(self, circle):
-        return getattr(circle, "api_members_page", 1)
+        return getattr(circle, "api_members_page", None)
 
     def get_members_pages(self, circle):
-        return getattr(circle, "api_members_pages", 0)
+        return getattr(circle, "api_members_pages", None)
+
+
+class CircleRecommendationSchema(ApiSchema):
+    """One recommended circle, with the call to action the website shows."""
+
+    circle = fields.Nested(CircleSummarySchema(), required=True)
+    join_label = fields.String(required=True)
+    activity_text = fields.Method("get_activity_text", allow_none=True)
+
+    def get_activity_text(self, recommendation):
+        return recommendation.get("visible_display_text") or None
+
+
+class CircleRecommendationListResponseSchema(ApiSchema):
+    """Response for circle recommendations, in recommendation order."""
+
+    recommendations = fields.List(fields.Nested(CircleRecommendationSchema()), required=True)
 
 
 class CircleDetailResponseSchema(ApiSchema):
