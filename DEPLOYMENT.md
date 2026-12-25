@@ -23,6 +23,7 @@ STORAGE_BACKEND=digitalocean  # or 'local' for file system storage
 # URL Building (Required for CLI and scheduled jobs, i.e., overdue email reminders)
 # IMPORTANT: Include the scheme (http:// or https://) in SERVER_NAME
 # Use http://localhost:5000 for local development
+# Page visits to www.<this domain> are redirected here, so use the domain you want people to see
 SERVER_NAME=https://your-domain.com  # e.g., https://meutch.com
 ```
 
