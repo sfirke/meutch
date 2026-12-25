@@ -1891,10 +1891,8 @@ footer::before {
 
 .kicker {
     color: var(--muted);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 0.875rem;
+    font-weight: 600;
 }
 
 .main-content .conversation-title {
@@ -2465,7 +2463,7 @@ footer::before {
     padding: 2rem;
     text-align: center;
     background-color: var(--paper);
-    transition: all 0.3s ease;
+    transition: border-color 0.3s ease, background-color 0.3s ease;
     cursor: pointer;
     margin-bottom: 1rem;
 }
@@ -2553,7 +2551,7 @@ footer::before {
     background-color: var(--teal) !important;
     opacity: 0.9 !important;
     border-radius: 50% !important;
-    transition: all 0.2s ease;
+    transition: transform 0.2s ease;
     z-index: 10;
     transform: translate(-50%, -50%) !important;
     margin: 0 !important;
@@ -3085,42 +3083,13 @@ footer::before {
     }
 }
 
-/* --- Why Meutch cards --- */
-.landing-why-heading {
-    display: flex;
-    align-items: center;
-    gap: 0.875rem;
-}
-
-.landing-icon-circle {
-    width: 52px;
-    height: 52px;
-    flex-shrink: 0;
-    border: var(--outline) solid var(--ink);
-    border-radius: 50%;
-    background: var(--tangerine-wash);
-    color: var(--ink);
-    font-size: 1.25rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-/* --- Quote / image section --- */
+/* --- Photo / why borrow section --- */
 .landing-photo {
     display: block;
     border: var(--outline) solid var(--ink);
     border-radius: var(--radius-card);
     box-shadow: 6px 6px 0 var(--ink);
     transform: rotate(-1.5deg);
-}
-
-.landing-quote p.h4 {
-    color: var(--ink);
-    font-family: var(--font-display);
-    font-size: 1.75rem;
-    font-weight: 650;
-    line-height: 1.25;
 }
 
 /* --- FAQ, also on About --- */
@@ -3135,6 +3104,7 @@ footer::before {
 }
 
 .faq .accordion-button {
+    gap: 1rem;
     font-weight: 600;
 }
 
@@ -3326,7 +3296,7 @@ body.multi-image-reordering * {
     cursor: pointer;
     color: var(--muted);
     background-color: var(--paper);
-    transition: all 0.2s;
+    transition: border-color 0.2s, color 0.2s, background-color 0.2s;
     gap: 0.25rem;
     min-height: 120px;
 }
@@ -3384,24 +3354,28 @@ body.multi-image-reordering * {
     transition: opacity 0.2s;
 }
 
-#itemImageCarousel .carousel-control-prev-icon,
-#itemImageCarousel .carousel-control-next-icon {
-    background-color: rgba(0, 0, 0, 0.45);
+#itemImageCarousel .carousel-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    color: var(--ink);
+    background: var(--card-paper);
+    border: var(--outline) solid var(--ink);
     border-radius: 50%;
-    padding: 1.1rem;
-    background-size: 50% 50%;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    box-shadow: 2px 2px 0 var(--ink);
     transition: background-color 0.2s;
 }
 
-#itemImageCarousel .carousel-control-prev:hover .carousel-control-prev-icon,
-#itemImageCarousel .carousel-control-next:hover .carousel-control-next-icon {
-    background-color: rgba(0, 0, 0, 0.65);
+#itemImageCarousel .carousel-control-prev:hover .carousel-arrow,
+#itemImageCarousel .carousel-control-next:hover .carousel-arrow {
+    background-color: var(--teal-wash);
 }
 
-#itemImageCarousel .carousel-control-prev:focus .carousel-control-prev-icon,
-#itemImageCarousel .carousel-control-next:focus .carousel-control-next-icon {
-    background-color: rgba(0, 0, 0, 0.65);
+#itemImageCarousel .carousel-control-prev:focus .carousel-arrow,
+#itemImageCarousel .carousel-control-next:focus .carousel-arrow {
+    background-color: var(--teal-wash);
     outline: 2px solid var(--teal);
     outline-offset: 2px;
 }
@@ -3413,9 +3387,9 @@ body.multi-image-reordering * {
         max-height: 60vh;
     }
 
-    #itemImageCarousel .carousel-control-prev-icon,
-    #itemImageCarousel .carousel-control-next-icon {
-        padding: 0.85rem;
+    #itemImageCarousel .carousel-arrow {
+        width: 2rem;
+        height: 2rem;
     }
 }
 

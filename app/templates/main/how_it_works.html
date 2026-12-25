@@ -16,41 +16,17 @@
     </ol>
 
     <h2>A quick example</h2>
-    <p>Ana is hosting a graduation party and realizes she needs an extra cooler for drinks. She searches Meutch, finds a cooler listed by someone in her neighborhood circle, sends a request, and they agree on a pickup time the afternoon before the party. After the event, Ana returns the cooler and leaves a friendly thank-you message. The party was a success and no one had to buy - or store - a cooler.</p>
+    <p>Ana is hosting a graduation party and realizes she needs an extra cooler for drinks. She searches Meutch, finds a cooler listed by someone in her neighborhood circle, sends a request, and they agree on a pickup time the afternoon before the party. After the event, Ana returns the cooler and leaves a friendly thank-you message. The party was a success and no one had to buy or store a cooler.</p>
 
-    <div class="row g-3 mt-2">
-        <div class="col-md-4">
-            <div class="card h-100">
-                <div class="card-body">
-                    <h3>Why we built Meutch</h3>
-                    <p class="small mb-0">1-click ordering is convenient but costly; <strong>Meutch makes it easy to borrow from neighbors</strong>, saving money and reducing consumption.</p>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card h-100">
-                <div class="card-body">
-                    <h3>Practical</h3>
-                    <p class="small mb-0"><strong>Need it briefly?</strong> Borrow a cooler, ladder, or tent instead of buying and storing it.</p>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card h-100">
-                <div class="card-body">
-                    <h3>Impact</h3>
-                    <p class="small mb-0"><strong>Reduce waste</strong> and make connections through sharing.</p>
-                </div>
-            </div>
-        </div>
-    </div>
+    <h2>Why we built it</h2>
+    <p>Lots of things we buy get used a few times and then sit in a closet. Meutch makes borrowing one from a neighbor as easy as ordering online, so you save the money and nobody has to store another cooler.</p>
 
     <div class="callout">
-        <h2>Let's build community together</h2>
-        <p>Together we can save money, slow consumerism, and strengthen neighbor relationships. <strong>Let's stop shopping and start sharing.</strong></p>
+        <h2>Where to start</h2>
+        <p>Join a circle you&rsquo;re already part of in real life, like your block or your workplace. Then list one thing you&rsquo;d happily lend.</p>
         <div class="action-row">
             {% if not current_user.is_authenticated %}
-                <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Get started — join a circle</a>
+                <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Join a circle</a>
                 <a class="btn btn-outline-secondary" href="{{ url_for('auth.login') }}">Log in</a>
             {% else %}
                 <a class="btn btn-primary" href="{{ url_for('main.list_item') }}">List an item</a>

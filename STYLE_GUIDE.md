@@ -116,6 +116,9 @@ inside everyday app pages. Draw it with an SVG mask (`--pinked-down`,
 Tilts of 1 to 5 degrees are allowed on tags, thumbnails, avatars, the logo tile
 and the emphasis strip. Everything else stays straight.
 
+Use the paper strip at most once per page, and only on the word the sentence is
+about.
+
 Keep these calm and straight, with no jokes: forms, anything to do with safety,
 privacy, account deletion, or a problem with a loan.
 
@@ -127,7 +130,8 @@ the person did.
 
 ## Words
 
-Write the way a friendly neighbor talks. Be short and specific.
+Write the way a friendly neighbor talks. Be short and specific. No em dashes in
+UI copy: use a comma, colon or period, or split the sentence.
 
 | Say | Instead of |
 |---|---|

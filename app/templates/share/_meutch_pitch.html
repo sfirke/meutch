@@ -1,5 +1,5 @@
 {#
-  Shared pitch content: "How Meutch works" + "Why Meutch?" sections.
+  Shared pitch content: "How Meutch works" + "Borrowing is better" sections.
 
   Included on share preview pages (to introduce the app to new visitors)
   and on the landing page (to keep content DRY).
@@ -9,6 +9,8 @@
                      Not set on the landing page; set by share routes.
     show_cta       — Set to false on the landing page (which has its own
                      final CTA). Defaults to true (show CTA) everywhere else.
+    show_why       — Set to false on the landing page, which places
+                     "Borrowing is better" next to its photo instead.
 #}
 
 <!-- ============================================
@@ -16,8 +18,7 @@
      ============================================ -->
 <section class="landing-section" id="how-it-works">
     <div class="container">
-        <h2 class="landing-section-title text-center mb-2">How Meutch works</h2>
-        <p class="text-center text-muted mb-5">Four simple steps to start sharing with your community.</p>
+        <h2 class="landing-section-title text-center mb-5">How Meutch works</h2>
 
         <ol class="landing-steps list-unstyled mb-0">
             <li class="landing-step">
@@ -31,7 +32,7 @@
                 <div class="landing-step-number">2</div>
                 <div>
                     <h3 class="h5 mb-2">List your items</h3>
-                    <p class="text-muted mb-0">Add tools, kitchen gear, camping equipment — anything you'd lend to a friend. Got stuff to give away? List that too.</p>
+                    <p class="text-muted mb-0">Add anything you'd lend to a friend, like tools, kitchen gear or a tent. Got stuff to give away? List that too.</p>
                 </div>
             </li>
             <li class="landing-step">
@@ -52,51 +53,20 @@
     </div>
 </section>
 
+{% if show_why is not defined or show_why %}
 <!-- ============================================
-     WHY MEUTCH
+     WHY BORROW
      ============================================ -->
 <section class="landing-section landing-section-alt">
     <div class="container">
-        <h2 class="landing-section-title text-center mb-2">Why Meutch?</h2>
-        <p class="text-center text-muted mb-5">1-click ordering is convenient but costly. There's a better way.</p>
-
-        <div class="row g-4">
-            <div class="col-md-4">
-                <div class="card h-100">
-                    <div class="card-body p-4">
-                        <div class="landing-why-heading mb-3">
-                            <div class="landing-icon-circle"><i class="fas fa-piggy-bank"></i></div>
-                            <h3 class="h5 mb-0">Save money and space</h3>
-                        </div>
-                        <p class="text-muted mb-0">Need a ladder for the weekend? A cooler for one party? Borrow it instead of buying and storing it forever.</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card h-100">
-                    <div class="card-body p-4">
-                        <div class="landing-why-heading mb-3">
-                            <div class="landing-icon-circle"><i class="fas fa-people-arrows"></i></div>
-                            <h3 class="h5 mb-0">Build real connections</h3>
-                        </div>
-                        <p class="text-muted mb-0">We're surrounded by objects yet lack relationships with our neighbors. Sharing changes that.</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card h-100">
-                    <div class="card-body p-4">
-                        <div class="landing-why-heading mb-3">
-                            <div class="landing-icon-circle"><i class="fas fa-leaf"></i></div>
-                            <h3 class="h5 mb-0">Lighten your footprint</h3>
-                        </div>
-                        <p class="text-muted mb-0">Every item borrowed is one less manufactured, shipped, and eventually landfilled. Small acts, big impact.</p>
-                    </div>
-                </div>
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+                {% include 'share/_why_borrow.html' %}
             </div>
         </div>
     </div>
 </section>
+{% endif %}
 
 {% if show_cta is not defined or show_cta %}
 {% include 'share/_final_cta.html' %}

@@ -199,3 +199,5 @@ meutch.code-workspace
 # Pi coding agent local config and workflow staging
 .pi/
 .pi-wf-*
+
+design-review/
