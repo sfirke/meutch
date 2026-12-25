@@ -3104,6 +3104,7 @@ footer::before {
 }
 
 .faq .accordion-button {
+    gap: 1rem;
     font-weight: 600;
 }
 
