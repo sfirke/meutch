@@ -4,6 +4,7 @@ from flask_login import current_user, login_required
 from app.circles import bp as circles_bp
 from app.forms import (
     CircleCreateForm,
+    CircleJoinRejectionForm,
     CircleJoinRequestForm,
     CircleSearchForm,
     CircleUuidSearchForm,
@@ -207,6 +208,7 @@ def view_circle(circle_id):
         is_last_member=is_last_member,
         form=form,
         join_form=join_form,
+        rejection_form=CircleJoinRejectionForm(),
         regional_form=regional_form,
         members_pagination=members_pagination,
         total_members=total_members,
@@ -315,9 +317,18 @@ def handle_join_request(circle_id, request_id, action):
     circle = db.get_or_404(Circle, circle_id)
     join_request = db.get_or_404(CircleJoinRequest, request_id)
 
+    message_text = None
+    if action == "reject":
+        rejection_form = CircleJoinRejectionForm()
+        if not rejection_form.validate_on_submit():
+            for error in rejection_form.message.errors or ["There was an error with your request."]:
+                flash(error, "danger")
+            return redirect(url_for("circles.view_circle", circle_id=circle_id))
+        message_text = rejection_form.message.data
+
     try:
         handled_action = circle_service.handle_join_request(
-            circle, join_request, current_user, action
+            circle, join_request, current_user, action, message_text
         )
     except ServiceError as exc:
         flash(str(exc), exc.flash_category)

@@ -187,7 +187,7 @@ def join_circle(circle, user, message_text=None):
     return None
 
 
-def handle_join_request(circle, join_request, acting_user, action):
+def handle_join_request(circle, join_request, acting_user, action, message_text=None):
     if not circle.is_admin(acting_user):
         raise AuthorizationError("You must be an admin to perform this action.")
 
@@ -217,6 +217,9 @@ def handle_join_request(circle, join_request, acting_user, action):
     else:
         join_request.status = "rejected"
         body = f"The admins of '{circle.name}' have denied your request to join."
+        join_request.decision_message = (message_text or "").strip() or None
+        if join_request.decision_message:
+            body += f"\n\nMessage from the circle's admins:\n{join_request.decision_message}"
 
     join_request.decided_by_id = acting_user.id
     join_request.decided_at = datetime.now(UTC)

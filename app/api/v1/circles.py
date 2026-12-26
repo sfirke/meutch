@@ -17,6 +17,7 @@ from app.api.v1.schemas.circles import (
     CircleDetailResponseSchema,
     CircleJoinRequestActionResponseSchema,
     CircleJoinRequestCreateSchema,
+    CircleJoinRequestRejectSchema,
     CircleJoinRequestSummarySchema,
     CircleJoinResponseSchema,
     CircleLeaveResponseSchema,
@@ -53,6 +54,7 @@ CIRCLE_DETAIL_RESPONSE_SCHEMA = CircleDetailResponseSchema()
 CIRCLE_WRITE_PAYLOAD_SCHEMA = CircleWritePayloadSchema()
 CIRCLE_MUTATION_RESPONSE_SCHEMA = CircleMutationResponseSchema()
 CIRCLE_JOIN_REQUEST_CREATE_SCHEMA = CircleJoinRequestCreateSchema()
+CIRCLE_JOIN_REQUEST_REJECT_SCHEMA = CircleJoinRequestRejectSchema()
 CIRCLE_JOIN_REQUEST_LIST_QUERY_SCHEMA = CircleJoinRequestListQuerySchema()
 CIRCLE_JOIN_REQUEST_SUMMARY_SCHEMA = CircleJoinRequestSummarySchema(many=True)
 CIRCLE_JOIN_RESPONSE_SCHEMA = CircleJoinResponseSchema()
@@ -332,12 +334,14 @@ def list_join_requests(circle_id):
     )
 
 
-def _handle_join_request_action(circle_id, request_id, action):
+def _handle_join_request_action(circle_id, request_id, action, message_text=None):
     circle = db.get_or_404(Circle, circle_id)
     join_request = CircleJoinRequest.query.filter_by(
         id=request_id, circle_id=circle_id
     ).first_or_404()
-    handled_action = circle_service.handle_join_request(circle, join_request, current_user, action)
+    handled_action = circle_service.handle_join_request(
+        circle, join_request, current_user, action, message_text
+    )
     return CIRCLE_JOIN_REQUEST_ACTION_RESPONSE_SCHEMA.dump(
         {
             "action": handled_action,
@@ -371,8 +375,9 @@ def approve_join_request(circle_id, request_id):
 @jwt_required()
 @mutation_limit()
 def reject_join_request(circle_id, request_id):
-    """Reject a pending circle join request."""
-    return _handle_join_request_action(circle_id, request_id, "reject")
+    """Reject a pending circle join request, optionally with a message to the requester."""
+    data = load_request_data(CIRCLE_JOIN_REQUEST_REJECT_SCHEMA)
+    return _handle_join_request_action(circle_id, request_id, "reject", data["message"])
 
 
 @bp.post("/circles/<uuid:circle_id>/leave")

@@ -196,6 +196,16 @@ class CircleJoinRequestCreateSchema(ApiSchema):
     )
 
 
+class CircleJoinRequestRejectSchema(ApiSchema):
+    """Write payload for rejecting a circle join request."""
+
+    message = fields.String(
+        load_default=None,
+        allow_none=True,
+        validate=validate.Length(max=500),
+    )
+
+
 class CircleJoinResponseSchema(ApiSchema):
     """Response after a join or join-request mutation."""
 
