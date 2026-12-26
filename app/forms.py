@@ -14,6 +14,7 @@ from app.forms_auth import (
 )
 from app.forms_circles import (
     CircleCreateForm,
+    CircleJoinRejectionForm,
     CircleJoinRequestForm,
     CircleSearchForm,
     CircleUuidSearchForm,
@@ -48,6 +49,7 @@ __all__ = [
     "BulkActionForm",
     "ChangeRecipientForm",
     "CircleCreateForm",
+    "CircleJoinRejectionForm",
     "CircleJoinRequestForm",
     "CircleSearchForm",
     "CircleUuidSearchForm",
