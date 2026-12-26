@@ -127,6 +127,7 @@
         {% set pending_join_requests = circle.join_requests|selectattr("status", "equalto", "pending")|list %}
         {% if pending_join_requests %}
             <h2 class="h4">Pending join requests</h2>
+            <p class="small text-muted">Meutch sends your decision on behalf of the circle's admins, without your name.</p>
             <ul class="list-group mb-4">
                 {% for request in pending_join_requests %}
                     <li class="list-group-item person-row">

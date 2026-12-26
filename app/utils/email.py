@@ -269,7 +269,7 @@ def send_message_notification_email(message):
         subject = f"Meutch - New Message about {context_label}"
         email_type = "message"
 
-    can_reply_by_email = not message.is_loan_request_message
+    can_reply_by_email = not message.is_loan_request_message and conversation.can_reply
     if can_reply_by_email:
         response_text = f"""Reply to this email directly, or view the conversation on Meutch:
 {conversation_url}"""
@@ -511,7 +511,7 @@ def send_circle_join_request_decision_email(join_request):
         f"""
 Hello {requesting_user.first_name},
 
-Your request to join the circle "{circle.name}" has been {decision_text}.
+The admins of the circle "{circle.name}" have {decision_text} your request to join.
 
 Circle: {circle.name}
 Status: {decision_text.title()}
@@ -540,6 +540,8 @@ The Meutch Team
     <html>
     <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
         <h2 style="color: #333;">Circle Join Request {decision_text.title()}</h2>
+
+        <p>The admins of the circle "{escape(circle.name)}" have {decision_text} your request to join.</p>
 
         <div style="background-color: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
             <p><strong>Circle:</strong> {escape(circle.name)}</p>

@@ -107,9 +107,9 @@ def _get_user_by_email(email):
 
 
 def _get_active_user_by_email(email):
-    """Look up an account that can still act; a deleted one reads as no account."""
+    """Look up an account that can still act; deleted and system ones read as no account."""
     user = _get_user_by_email(email)
-    if user is None or user.is_deleted:
+    if user is None or not user.is_active:
         return None
     return user
 

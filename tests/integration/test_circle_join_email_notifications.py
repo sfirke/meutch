@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from unittest.mock import patch
 
 from app.models import CircleJoinRequest, Conversation, Message, circle_members, db
+from app.services.system_account import SYSTEM_USER_ID
 from conftest import login_user
 from tests.factories import CircleFactory, UserFactory
 
@@ -224,7 +225,7 @@ class TestCircleJoinRequestEmailIntegration:
                     .filter(
                         Conversation.context_type == "circle",
                         Conversation.context_id == circle.id,
-                        Message.sender_id == admin.id,
+                        Message.sender_id == SYSTEM_USER_ID,
                         Message.recipient_id == requesting_user.id,
                     )
                     .order_by(Message.timestamp.desc())
@@ -288,7 +289,7 @@ class TestCircleJoinRequestEmailIntegration:
                     .filter(
                         Conversation.context_type == "circle",
                         Conversation.context_id == circle.id,
-                        Message.sender_id == admin.id,
+                        Message.sender_id == SYSTEM_USER_ID,
                         Message.recipient_id == requesting_user.id,
                     )
                     .order_by(Message.timestamp.desc())

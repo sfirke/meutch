@@ -297,18 +297,23 @@
         {% endfor %}
         <div id="end-of-thread"></div>
     </div>
-    <!-- Reply Form -->
-    <div class="card mt-3">
-        <div class="card-body">
-            <form method="POST">
-                {{ form.hidden_tag() }}
-                {{ form_field(form.body, label="Your reply", rows="3", placeholder="Type your reply...") }}
-                <div>
-                    <button type="submit" class="btn btn-primary">Send reply</button>
-                </div>
-            </form>
+    {% if conversation.can_reply %}
+        <div class="card mt-3">
+            <div class="card-body">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    {{ form_field(form.body, label="Your reply", rows="3", placeholder="Type your reply...") }}
+                    <div>
+                        <button type="submit" class="btn btn-primary">Send reply</button>
+                    </div>
+                </form>
+            </div>
         </div>
-    </div>
+    {% elif conversation_circle %}
+        <p class="small text-muted mt-3">Meutch sent this for the circle's admins. You can't reply to it.</p>
+    {% else %}
+        <p class="small text-muted mt-3">This is an automated message, so you can't reply to it.</p>
+    {% endif %}
 
     <div class="d-flex flex-wrap justify-content-between align-items-center mt-4 gap-2">
         <a href="{{ url_for('main.messages') }}" class="btn btn-outline-secondary">Back to inbox</a>
