@@ -6,6 +6,7 @@ from app.forms import ConfirmHandoffForm, EmptyForm, MessageForm, ReleaseToAllFo
 from app.main import bp as main_bp
 from app.models import Conversation, ConversationParticipant, GiveawayInterest, Message
 from app.services import message_service
+from app.services.exceptions import ServiceError
 from app.utils.messaging_queries import (
     build_inbox_summaries,
     filter_by_archive_status,
@@ -226,8 +227,12 @@ def view_conversation(conversation_id):
 
     form = MessageForm()
     if form.validate_on_submit():
-        message_service.reply_to_message(latest_message, current_user.id, form.body.data)
-        flash("Your reply has been sent.", "success")
+        try:
+            message_service.reply_to_message(latest_message, current_user.id, form.body.data)
+        except ServiceError as exc:
+            flash(str(exc), exc.flash_category)
+        else:
+            flash("Your reply has been sent.", "success")
         return redirect(url_for("main.view_conversation", conversation_id=conversation_id))
 
     loan_action_form = EmptyForm()

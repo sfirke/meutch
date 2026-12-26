@@ -65,6 +65,8 @@ class User(UserMixin, db.Model):
     deleted_at = db.Column(db.DateTime, nullable=True)
     is_admin = db.Column(db.Boolean, default=False, nullable=False)
     is_public_showcase = db.Column(db.Boolean, default=False, nullable=False)
+    # Not a person: see app.services.system_account.
+    is_system = db.Column(db.Boolean, default=False, server_default=db.false(), nullable=False)
     vacation_mode = db.Column(db.Boolean, default=False, nullable=False)
     digest_frequency = db.Column(db.String(20), default=DIGEST_FREQUENCY_WEEKLY, nullable=False)
     digest_radius_miles = db.Column(db.Integer, default=10, nullable=False)
@@ -89,8 +91,8 @@ class User(UserMixin, db.Model):
 
     @property
     def is_active(self):
-        """Flask-Login's account-enabled flag: a deleted account cannot be signed in."""
-        return not self.is_deleted
+        """Flask-Login's account-enabled flag: deleted and system accounts cannot be signed in."""
+        return not (self.is_deleted or self.is_system)
 
     @property
     def is_geocoded(self):
@@ -987,6 +989,11 @@ class Conversation(db.Model):
             ConversationParticipant.user_id != viewer_id,
         ).first()
 
+    @property
+    def can_reply(self):
+        """Whether participants may write back; nobody reads the system account's inbox."""
+        return not any(participant.user.is_system for participant in self.participants)
+
     def __repr__(self):
         return f"<Conversation {self.id} {self.context_type}:{self.context_id}>"
 
@@ -1084,11 +1091,19 @@ class CircleJoinRequest(db.Model):
     message = db.Column(db.Text, nullable=True)
     status = db.Column(db.String(20), default="pending")  # pending, approved, rejected
     created_at = db.Column(db.DateTime, default=func.now())
+    # For support only. Never show the requester who decided.
+    decided_by_id = db.Column(
+        UUID(as_uuid=True),
+        db.ForeignKey("users.id", name="fk_circle_join_requests_decided_by_id_users"),
+        nullable=True,
+    )
+    decided_at = db.Column(db.DateTime, nullable=True)
 
     circle = db.relationship(
         "Circle", backref=db.backref("join_requests", cascade="all, delete-orphan")
     )
-    user = db.relationship("User", backref="circle_join_requests")
+    user = db.relationship("User", foreign_keys=[user_id], backref="circle_join_requests")
+    decided_by = db.relationship("User", foreign_keys=[decided_by_id])
 
 
 class UserWebLink(db.Model):
