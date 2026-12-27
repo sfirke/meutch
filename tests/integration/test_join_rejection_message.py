@@ -57,6 +57,13 @@ class TestWebRejection:
         assert message_to(join_request).endswith("have denied your request to join.")
         assert "Message from" not in send_email.call_args.args[2]
 
+    def test_line_breaks_count_once_toward_the_limit(self, client):
+        _, admin, join_request = make_request()
+
+        self.reject(client, admin, join_request, {"message": "x" * 249 + "\r\n\r\n" + "x" * 249})
+
+        assert reload(join_request).decision_message == "x" * 249 + "\n\n" + "x" * 249
+
     def test_too_long_message_leaves_the_request_pending(self, client, send_email):
         _, admin, join_request = make_request()
 

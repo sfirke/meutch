@@ -191,7 +191,12 @@ class CircleJoinRequestForm(FlaskForm):
 
 
 class CircleJoinRejectionForm(FlaskForm):
-    message = TextAreaField("Message (optional)", validators=[Optional(), Length(max=500)])
+    # Browsers submit line breaks as CRLF, but the textarea's maxlength counts each as one character.
+    message = TextAreaField(
+        "Message (optional)",
+        filters=[lambda value: value.replace("\r\n", "\n") if value else value],
+        validators=[Optional(), Length(max=500)],
+    )
     submit = SubmitField("Reject")
 
 
