@@ -18,6 +18,22 @@ def get_single_email_by_subject(mock, subject_substring):
     return matches[0]
 
 
+def test_line_breaks_count_once_toward_the_join_message_limit(client, app):
+    with app.app_context(), patch("app.utils.email.send_email"):
+        user = UserFactory()
+        circle = CircleFactory(circle_type="closed")
+        db.session.commit()
+        login_user(client, user.email)
+
+        client.post(
+            f"/circles/join/{circle.id}",
+            data={"message": "x" * 249 + "\r\n\r\n" + "x" * 249},
+        )
+
+        join_request = CircleJoinRequest.query.filter_by(circle_id=circle.id).one()
+        assert join_request.message == "x" * 249 + "\n\n" + "x" * 249
+
+
 class TestCircleJoinRequestEmailIntegration:
     """Integration tests for email notifications during circle join request workflows."""
 
