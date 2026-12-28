@@ -7,9 +7,9 @@ import pytest
 from app import db
 from app.cli import check_digest_sends_logic
 from app.models import CircleJoinRequest, Conversation, Message, User, circle_members
-from app.services import auth_service, circle_service, system_account
+from app.services import auth_service, circle_service, message_service, system_account
 from app.services.exceptions import InvalidActionError
-from app.utils.messaging_queries import build_inbox_summaries
+from app.utils.messaging_queries import build_inbox_summaries, get_or_create_conversation
 from app.utils.profile_visibility import can_view_profile, viewable_profile_user_ids
 from conftest import login_user
 from tests.factories import CircleFactory, CircleJoinRequestFactory, UserFactory
@@ -137,6 +137,36 @@ class TestNoReplies:
 
         assert response.status_code == 406
         assert Message.query.count() == 1
+
+    def test_only_system_messages_are_labeled_automated(self, client):
+        admin, requester, message = decide()
+        conversation = get_or_create_conversation(
+            "circle", message.conversation.context_id, admin.id, requester.id
+        )
+        message_service.create_message(
+            admin.id, requester.id, "Hello", conversation_id=conversation.id, notify=False
+        )
+        login_user(client, requester.email)
+
+        inbox = client.get("/messages").get_data(as_text=True)
+        system_thread = client.get(f"/conversation/{message.conversation_id}").get_data(
+            as_text=True
+        )
+        member_thread = client.get(f"/conversation/{conversation.id}").get_data(as_text=True)
+
+        assert inbox.count("Automated message") == 1
+        assert "Automated message" in system_thread
+        assert "Automated message" not in member_thread
+
+    def test_api_marks_the_sender_as_a_system_account(self, client):
+        _, requester, message = decide()
+        token = login_api_user(client, requester.email)
+
+        response = client.get(f"/api/v1/messages/{message.id}", headers=auth_headers(token))
+
+        other_user = response.get_json()["other_user"]
+        assert other_user["is_system"] is True
+        assert other_user["full_name"] == "Meutch"
 
     def test_notification_email_has_no_reply_address(self):
         circle, _, join_request = make_request()

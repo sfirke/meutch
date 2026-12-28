@@ -805,6 +805,18 @@ img[src$="/default_item_photo.png"] {
     color: #fff;
 }
 
+/* Square, since people are always round. */
+.avatar--system {
+    border-radius: 9px;
+}
+
+.automated-label {
+    flex-shrink: 0;
+    color: var(--muted);
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
 .avatar-stack {
     flex-shrink: 0;
     display: flex;
@@ -1687,6 +1699,11 @@ footer::before {
     border-radius: 50%;
     background: var(--paper);
     color: var(--line);
+}
+
+.conv-select:has(.avatar--system),
+.conv-select:has(.avatar--system) .conv-select__check {
+    border-radius: 9px;
 }
 
 @media (hover: hover) {

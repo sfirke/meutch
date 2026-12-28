@@ -47,7 +47,7 @@ def upgrade():
                 email_confirmed, digest_frequency, is_system, created_at
             )
             VALUES (
-                :id, :email, :password_hash, 'Meutch', 'Team', '',
+                :id, :email, :password_hash, 'Meutch', '', '',
                 false, 'none', true, now()
             )
             ON CONFLICT (id) DO UPDATE SET is_system = true

@@ -28,6 +28,7 @@ class UserSummarySchema(UserSummaryFieldsSchema):
     """Minimal user shape for nested read-side resources."""
 
     profile_viewable = fields.Method("get_profile_viewable", dump_only=True)
+    is_system = fields.Boolean(dump_only=True)
 
     def get_profile_viewable(self, obj):
         """True only when the request context marks this user's profile as viewable."""

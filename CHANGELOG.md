@@ -6,7 +6,7 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 
 ### Features
 **Minor**:
-- When a circle admin approves or denies a request to join, the reply now comes from Meutch on behalf of the circle's admins, not from the admin who clicked. The person asking no longer sees who decided, and the admin's inbox stays clear ([#654](https://github.com/sfirke/meutch/pull/654)).
+- When a circle admin approves or denies a request to join, the reply now comes from Meutch on behalf of the circle's admins, not from the admin who clicked. It's labeled as an automated message, and the person asking no longer sees who decided, and the admin's inbox stays clear ([#654](https://github.com/sfirke/meutch/pull/654)).
 - The public pages are plainer and more specific. The homepage explains borrowing with a real-life example instead of a row of icon cards, and shows the sample feed right at the top. How it works, About and the page about confirming your email have fewer boxes and shorter text. Meutch's tagline is now "Borrowing is better" ([#652](https://github.com/sfirke/meutch/pull/652)).
 - Improve conversation select in the messaging view. The Select button is gone, now you tap an avatar, like on Gmail or Fastmail. Once one is selected, tapping other rows adds them, and shift-click selects a range ([#633](https://github.com/sfirke/meutch/pull/633)).
 - The digest email is easier to skim. Each section heading says what happened ("Giveaways posted", "Requests found") and each line is just the item and who posted it. Items without a photo no longer show the placeholder patch. Your own giveaways, requests and loans now appear too, marked "you", so you can see your post went out ([#625](https://github.com/sfirke/meutch/pull/625)).

@@ -164,6 +164,8 @@ Leave it out of nav links, footer links and buttons whose label is already clear
   in every frame, rather than cropped like a photo.
 - People without a photo get initials on a colored circle with an ink outline.
   Initials are the first letters of the first and last names.
+- Meutch's own account gets the logo in a rounded square, with "Automated message"
+  beside its name. Only people get circles.
 
 ## Link previews
 

@@ -29,7 +29,7 @@ def get_system_user():
             email=SYSTEM_USER_EMAIL,
             password_hash=generate_password_hash(secrets.token_urlsafe(32)),
             first_name="Meutch",
-            last_name="Team",
+            last_name="",
             is_system=True,
             digest_frequency=User.DIGEST_FREQUENCY_NONE,
         )
