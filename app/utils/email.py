@@ -511,6 +511,14 @@ The admins of the circle "{circle.name}" have {decision_text} your request to jo
 """
         + (
             f"""
+Message from the circle's admins:
+{join_request.decision_message}
+"""
+            if join_request.decision_message
+            else ""
+        )
+        + (
+            f"""
 To view the circle, visit:
 {circle_url}
 """
@@ -533,6 +541,16 @@ The Meutch Team"""
 
         <p>The admins of the circle "{escape(circle.name)}" have {decision_text} your request to join.</p>
         """
+        + (
+            f"""
+        <div style="background-color: white; padding: 20px; border-left: 4px solid #007bff; margin: 20px 0;">
+            <h3>Message from the circle's admins:</h3>
+            <p style="white-space: pre-line;">{escape(join_request.decision_message)}</p>
+        </div>
+        """
+            if join_request.decision_message
+            else ""
+        )
         + (
             f"""
         <div style="text-align: center; margin: 30px 0;">
