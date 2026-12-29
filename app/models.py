@@ -1098,7 +1098,6 @@ class CircleJoinRequest(db.Model):
         nullable=True,
     )
     decided_at = db.Column(db.DateTime, nullable=True)
-    # Shown to the requester as coming from the circle's admins.
     decision_message = db.Column(db.Text, nullable=True)
 
     circle = db.relationship(
