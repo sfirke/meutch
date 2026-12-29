@@ -295,6 +295,9 @@ def reply_to_message(message, sender_id, body):
     if sender_id not in {message.sender_id, message.recipient_id}:
         raise AuthorizationError("You do not have permission to reply to this message.")
 
+    if not message.conversation.can_reply:
+        raise InvalidActionError("This is an automated message, so you can't reply to it.")
+
     recipient_id = message.recipient_id if message.sender_id == sender_id else message.sender_id
     return create_message(
         sender_id,

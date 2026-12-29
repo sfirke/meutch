@@ -81,6 +81,7 @@ class MessageThreadResponseSchema(ApiSchema):
     item_request = fields.Nested(ItemRequestConversationContextSchema(), allow_none=True)
     circle = fields.Nested(CircleConversationContextSchema(), allow_none=True)
     active_loan = fields.Nested(ThreadActiveLoanSchema(), allow_none=True)
+    can_reply = fields.Boolean(required=True)
     has_unread_messages = fields.Boolean(required=True)
     messages = fields.Nested(MessageSummarySchema(), many=True, required=True)
 

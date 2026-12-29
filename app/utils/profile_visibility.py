@@ -35,6 +35,9 @@ def profile_access_reason(viewer, target_user):
     if not target_user:
         return None
 
+    if target_user.is_system:
+        return None
+
     if viewer.id == target_user.id:
         return PROFILE_ACCESS_SELF
 
@@ -72,6 +75,12 @@ def viewable_profile_user_ids(viewer, candidate_ids):
     candidates = {user_id for user_id in candidate_ids if user_id and user_id != viewer.id}
     if not candidates:
         return set()
+
+    candidates -= set(
+        db.session.execute(
+            select(User.id).where(User.id.in_(candidates), User.is_system.is_(True))
+        ).scalars()
+    )
 
     if viewer.is_admin:
         return candidates

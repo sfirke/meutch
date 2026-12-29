@@ -2,7 +2,7 @@
 
 {% extends "base.html" %}
 {% from "components/empty.html" import empty_state %}
-{% from "components/people.html" import avatar %}
+{% from "components/people.html" import automated_label, avatar %}
 
 {% block title %}Messages{% endblock %}
 
@@ -78,7 +78,7 @@
                         <input class="conversation-checkbox conv-checkbox visually-hidden" type="checkbox"
                                value="{{ convo.latest_message.conversation_id }}"
                                aria-label="Select conversation with {{ convo.other_user.full_name if convo.other_user else 'Unknown User' }}">
-                        {{ avatar(convo.other_user.full_name if convo.other_user else none, convo.other_user.profile_image_url if convo.other_user else none, size="lg", extra_class="conv-avatar") }}
+                        {{ avatar(convo.other_user.full_name if convo.other_user else none, convo.other_user.profile_image_url if convo.other_user else none, size="lg", extra_class="conv-avatar", is_system=convo.other_user and convo.other_user.is_system) }}
                         <span class="conv-select__check" aria-hidden="true"><i class="fas fa-check"></i></span>
                     </label>
 
@@ -89,11 +89,12 @@
                             {% endif %}
                             <a href="{{ url_for('main.view_conversation', conversation_id=convo.latest_message.conversation_id) }}" class="conv-name stretched-link">
                                 {% if convo.other_user %}
-                                    {{ convo.other_user.first_name }} {{ convo.other_user.last_name }}
+                                    {{ convo.other_user.full_name }}
                                 {% else %}
                                     Unknown User
                                 {% endif %}
                             </a>
+                            {% if convo.other_user and convo.other_user.is_system %}{{ automated_label() }}{% endif %}
                             <span class="conv-time">{{ convo.latest_message.timestamp|utc_timestamp('timeago') }}</span>
                         </div>
                         {% if convo.item %}

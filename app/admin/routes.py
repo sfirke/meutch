@@ -42,6 +42,11 @@ def _next_month(month_start):
     return month_start.replace(month=month_start.month + 1)
 
 
+def _get_member_or_404(user_id):
+    """Load a user an admin can manage, which leaves out the system account."""
+    return User.query.filter_by(id=user_id, is_system=False).first_or_404()
+
+
 def _monthly_active_users_series():
     """Build monthly active user counts beginning January 2026."""
     # Pylint does not understand SQLAlchemy's dynamic func.* helpers and
@@ -190,12 +195,14 @@ def dashboard():
         order = "desc"
 
     # Calculate metrics
-    total_users = User.query.filter_by(is_deleted=False).count()
+    total_users = User.query.filter_by(is_deleted=False, is_system=False).count()
 
     # Recently active users (users who have logged in within last 30 days)
     thirty_days_ago = datetime.now(UTC) - timedelta(days=30)
     recent_users = User.query.filter(
-        User.is_deleted.is_(false()), User.last_login >= thirty_days_ago
+        User.is_deleted.is_(false()),
+        User.is_system.is_(false()),
+        User.last_login >= thirty_days_ago,
     ).count()
 
     total_items = Item.query.count()
@@ -234,7 +241,7 @@ def dashboard():
     query = (
         db.session.query(User, func.count(Item.id).label("item_count"))
         .outerjoin(Item, Item.owner_id == User.id)
-        .filter(User.is_deleted.is_(false()))
+        .filter(User.is_deleted.is_(false()), User.is_system.is_(false()))
         .group_by(User.id)
     )
 
@@ -439,7 +446,7 @@ def promote_user(user_id):
         flash("Invalid request", "danger")
         return redirect(url_for("admin.dashboard"))
 
-    user = db.get_or_404(User, user_id)
+    user = _get_member_or_404(user_id)
 
     if user.is_deleted:
         flash("Cannot promote a deleted user", "admin-error")
@@ -477,7 +484,7 @@ def demote_user(user_id):
         flash("Invalid request", "danger")
         return redirect(url_for("admin.dashboard"))
 
-    user = db.get_or_404(User, user_id)
+    user = _get_member_or_404(user_id)
 
     # Prevent self-demotion
     if user.id == current_user.id:
@@ -516,7 +523,7 @@ def delete_user(user_id):
         flash("Invalid request", "danger")
         return redirect(url_for("admin.dashboard"))
 
-    user = db.get_or_404(User, user_id)
+    user = _get_member_or_404(user_id)
 
     # Prevent self-deletion
     if user.id == current_user.id:
@@ -563,7 +570,7 @@ def enable_showcase(user_id):
         flash("Invalid request", "danger")
         return redirect(url_for("admin.dashboard"))
 
-    user = db.get_or_404(User, user_id)
+    user = _get_member_or_404(user_id)
 
     if user.is_deleted:
         flash("Cannot enable showcase for a deleted user", "admin-error")
@@ -601,7 +608,7 @@ def disable_showcase(user_id):
         flash("Invalid request", "danger")
         return redirect(url_for("admin.dashboard"))
 
-    user = db.get_or_404(User, user_id)
+    user = _get_member_or_404(user_id)
 
     if not user.is_public_showcase:
         flash(f"{user.full_name} does not have public showcase enabled", "admin-error")
@@ -635,7 +642,7 @@ def update_digest_frequency(user_id):
         flash("Invalid request", "danger")
         return redirect(url_for("admin.dashboard"))
 
-    user = db.get_or_404(User, user_id)
+    user = _get_member_or_404(user_id)
 
     if user.is_deleted:
         flash("Cannot update digest settings for a deleted user", "admin-error")

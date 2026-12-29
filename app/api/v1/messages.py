@@ -136,6 +136,7 @@ def get_message_thread(message_id):
             ),
             "circle": conversation.circle if conversation.context_type == "circle" else None,
             "active_loan": active_loan,
+            "can_reply": conversation.can_reply,
             "has_unread_messages": thread_state["has_unread_messages"],
             "messages": thread_state["thread_messages"],
         },

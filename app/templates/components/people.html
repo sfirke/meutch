@@ -1,8 +1,10 @@
-{% macro avatar(name, image_url=none, size="md", href=none, extra_class="") %}
+{% macro avatar(name, image_url=none, size="md", href=none, extra_class="", is_system=false) %}
     {%- set letters = (name or "").split()|map("first")|list -%}
     {%- set initials = ((letters[0] ~ letters[-1]) if letters|length > 1 else letters|join)|upper -%}
     {%- set picture -%}
-        {%- if image_url -%}
+        {%- if is_system -%}
+            <img src="{{ url_for('static', filename='img/logo_m.png') }}" alt="" class="avatar avatar--{{ size }} avatar--system {{ extra_class }}">
+        {%- elif image_url -%}
             <img src="{{ image_url }}" alt="{{ '' if href else name }}" class="avatar avatar--{{ size }} {{ extra_class }}">
         {%- else -%}
             <span class="avatar avatar--{{ size }} avatar--tone-{{ (name or '')|length % 3 }} {{ extra_class }}" aria-hidden="true">{{ initials or "?" }}</span>
@@ -14,6 +16,9 @@
         {{ picture }}
     {%- endif -%}
 {% endmacro %}
+
+{# Goes beside the name of an account that isn't a person #}
+{% macro automated_label() %}<span class="automated-label">Automated message</span>{% endmacro %}
 
 {% macro web_link(link) %}
     <a href="{{ link.url }}" target="_blank" rel="noopener noreferrer" class="web-link">

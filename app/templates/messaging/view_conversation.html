@@ -2,10 +2,10 @@
 {% from "components/dialogs.html" import confirm_dialog %}
 {% from "components/forms.html" import form_field %}
 {% from "components/loans.html" import due_badge, status_badge %}
-{% from "components/people.html" import avatar %}
+{% from "components/people.html" import automated_label, avatar %}
 {% from "components/tags.html" import item_status_tag, item_tag %}
 
-{% block title %}Conversation with {{ thread_messages[0].other_user.full_name }}{% endblock %}
+{% block title %}{{ "Message from" if thread_messages[0].other_user.is_system else "Conversation with" }} {{ thread_messages[0].other_user.full_name }}{% endblock %}
 
 {% block content %}
     {% set conversation_item = thread_messages[0].conversation.item if thread_messages else None %}
@@ -16,9 +16,9 @@
 
 <div class="conversation-page">
     <header class="conversation-header">
-        {{ avatar(conversation_partner.full_name, conversation_partner.profile_image_url, size="lg") }}
+        {{ avatar(conversation_partner.full_name, conversation_partner.profile_image_url, size="lg", is_system=conversation_partner.is_system) }}
         <div>
-            <div class="kicker">Conversation with</div>
+            {% if not conversation_partner.is_system %}<div class="kicker">Conversation with</div>{% endif %}
             <h1 class="conversation-title">
                 {% if can_view_partner_profile %}
                     <a href="{{ url_for('main.user_profile', user_id=conversation_partner.id) }}">{{ conversation_partner.full_name }}</a>
@@ -26,6 +26,7 @@
                     {{ conversation_partner.full_name }}
                 {% endif %}
             </h1>
+            {% if conversation_partner.is_system %}{{ automated_label() }}{% endif %}
         </div>
     </header>
     {% if shared_circles %}
@@ -297,18 +298,23 @@
         {% endfor %}
         <div id="end-of-thread"></div>
     </div>
-    <!-- Reply Form -->
-    <div class="card mt-3">
-        <div class="card-body">
-            <form method="POST">
-                {{ form.hidden_tag() }}
-                {{ form_field(form.body, label="Your reply", rows="3", placeholder="Type your reply...") }}
-                <div>
-                    <button type="submit" class="btn btn-primary">Send reply</button>
-                </div>
-            </form>
+    {% if conversation.can_reply %}
+        <div class="card mt-3">
+            <div class="card-body">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    {{ form_field(form.body, label="Your reply", rows="3", placeholder="Type your reply...") }}
+                    <div>
+                        <button type="submit" class="btn btn-primary">Send reply</button>
+                    </div>
+                </form>
+            </div>
         </div>
-    </div>
+    {% elif conversation_circle %}
+        <p class="small text-muted mt-3">Meutch sent this for the circle's admins. You can't reply to it.</p>
+    {% else %}
+        <p class="small text-muted mt-3">This is an automated message, so you can't reply to it.</p>
+    {% endif %}
 
     <div class="d-flex flex-wrap justify-content-between align-items-center mt-4 gap-2">
         <a href="{{ url_for('main.messages') }}" class="btn btn-outline-secondary">Back to inbox</a>
