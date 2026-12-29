@@ -2,6 +2,8 @@
 
 import pytest
 
+from conftest import TEST_PASSWORD
+
 WWW = "https://www.localhost:5000"
 
 
@@ -37,9 +39,40 @@ def test_api_is_served_on_www(client):
 
 
 def test_form_posts_are_not_redirected(client):
-    response = client.post("/login", base_url=WWW, data={"email": "a@example.com", "password": "x"})
+    response = client.post("/forgot-password", base_url=WWW, data={"email": "a@example.com"})
 
-    assert response.status_code == 200
+    assert response.status_code == 302
+    assert response.location.startswith("/")
+
+
+def test_login_post_on_www_goes_to_main_host_login_page(client, auth_user):
+    response = client.post(
+        "/login?next=/profile",
+        base_url=WWW,
+        data={"email": auth_user().email, "password": TEST_PASSWORD, "remember_device": "y"},
+    )
+
+    assert response.status_code == 303
+    assert response.location == "https://localhost:5000/login?next=/profile"
+    assert client.get_cookie("remember_token", domain="www.localhost") is None
+
+
+def test_logout_on_www_clears_www_cookies(app, client, auth_user, monkeypatch):
+    with monkeypatch.context() as patched:
+        patched.setitem(app.config, "SERVER_NAME", None)
+        client.post(
+            "/login",
+            base_url=WWW,
+            data={"email": auth_user().email, "password": TEST_PASSWORD, "remember_device": "y"},
+        )
+    assert client.get_cookie("remember_token", domain="www.localhost") is not None
+
+    response = client.get("/logout", base_url=WWW)
+
+    assert response.location == "/"
+    assert client.get_cookie("remember_token", domain="www.localhost") is None
+    with client.session_transaction(base_url=WWW) as www_session:
+        assert "_user_id" not in www_session
 
 
 def test_no_redirect_without_server_name(app, client, monkeypatch):

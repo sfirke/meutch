@@ -138,15 +138,23 @@ def create_app(config_class=None):
         # people two separate logins.
         server_name = app.config["SERVER_NAME"]
         if (
-            server_name
-            and request.host == f"www.{server_name}"
-            and request.method in ("GET", "HEAD")
-            and not is_api_request_path(request.path)
+            not server_name
+            or request.host != f"www.{server_name}"
+            or is_api_request_path(request.path)
+            # Only www can clear a login cookie that was set on www.
+            or request.endpoint == "auth.logout"
         ):
-            url = urlsplit(request.url)._replace(
-                scheme=app.config["PREFERRED_URL_SCHEME"], netloc=server_name
-            )
-            return redirect(url.geturl(), code=301)
+            return None
+
+        is_page_visit = request.method in ("GET", "HEAD")
+        if not is_page_visit and request.endpoint != "auth.login":
+            return None
+
+        url = urlsplit(request.url)._replace(
+            scheme=app.config["PREFERRED_URL_SCHEME"], netloc=server_name
+        )
+        # A login sent to www reloads the login page on the main host, without the password.
+        return redirect(url.geturl(), code=301 if is_page_visit else 303)
 
     # Define the user loader callback
     @login_manager.user_loader
