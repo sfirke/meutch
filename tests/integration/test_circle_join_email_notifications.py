@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from unittest.mock import patch
 
 from app.models import CircleJoinRequest, Conversation, Message, circle_members, db
+from app.services.system_account import SYSTEM_USER_ID
 from conftest import login_user
 from tests.factories import CircleFactory, UserFactory
 
@@ -16,6 +17,22 @@ def get_single_email_by_subject(mock, subject_substring):
         f"Expected 1 email with subject containing {subject_substring!r}, got {len(matches)}"
     )
     return matches[0]
+
+
+def test_line_breaks_count_once_toward_the_join_message_limit(client, app):
+    with app.app_context(), patch("app.utils.email.send_email"):
+        user = UserFactory()
+        circle = CircleFactory(circle_type="closed")
+        db.session.commit()
+        login_user(client, user.email)
+
+        client.post(
+            f"/circles/join/{circle.id}",
+            data={"message": "x" * 249 + "\r\n\r\n" + "x" * 249},
+        )
+
+        join_request = CircleJoinRequest.query.filter_by(circle_id=circle.id).one()
+        assert join_request.message == "x" * 249 + "\n\n" + "x" * 249
 
 
 class TestCircleJoinRequestEmailIntegration:
@@ -224,7 +241,7 @@ class TestCircleJoinRequestEmailIntegration:
                     .filter(
                         Conversation.context_type == "circle",
                         Conversation.context_id == circle.id,
-                        Message.sender_id == admin.id,
+                        Message.sender_id == SYSTEM_USER_ID,
                         Message.recipient_id == requesting_user.id,
                     )
                     .order_by(Message.timestamp.desc())
@@ -288,7 +305,7 @@ class TestCircleJoinRequestEmailIntegration:
                     .filter(
                         Conversation.context_type == "circle",
                         Conversation.context_id == circle.id,
-                        Message.sender_id == admin.id,
+                        Message.sender_id == SYSTEM_USER_ID,
                         Message.recipient_id == requesting_user.id,
                     )
                     .order_by(Message.timestamp.desc())

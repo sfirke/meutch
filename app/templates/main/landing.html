@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "components/feed.html" import feed_card %}
 
-{% block title %}Meutch{% endblock %}
+{% block title %}Borrowing is better{% endblock %}
 
 {% block body_attrs %}class="landing-page"{% endblock %}
 
@@ -18,7 +18,7 @@
                     What if <span class="paper-strip">borrowing</span> from a neighbor was as easy as buying from Amazon?
                 </h1>
                 <p class="landing-subheadline mb-4">
-                    Meutch supports the <i>actual</i> sharing economy. Tech for good: no cost, no ads, no catch.
+                    Meutch supports the <i>actual</i> sharing economy: lending and giving away stuff among people you know. It&rsquo;s free and has no ads.
                 </p>
                 <div class="d-flex gap-3 justify-content-center justify-content-lg-start flex-wrap">
                     <a href="{{ url_for('auth.register') }}" class="btn btn-lg btn-primary">
@@ -33,6 +33,36 @@
             <div class="col-lg-5 d-flex justify-content-center align-items-center">
                 <img src="{{ url_for('static', filename='img/logo_handshake.png') }}"
                      alt="Meutch handshake logo" class="landing-hero-logo">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================
+     SEE IT IN ACTION — mock community feed
+     ============================================ -->
+<section class="landing-section">
+    <div class="container">
+        <h2 class="landing-section-title text-center mb-2">See it in action</h2>
+        <p class="text-center text-muted mb-5">A few posts like the ones you'd see in your feed.</p>
+
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+                <div class="d-grid gap-3">
+                    {{ feed_card("Nicki S.", "lent out", "3 h ago", "Sawhorses",
+                        description="Pair of Toughbuilt C700 sawhorses / job site table. Comes with a scrap of OSB that works as a current table top.",
+                        tag="on_loan", image_url=url_for('static', filename='img/sawhorses.jpg'), heading="h3") }}
+                    {{ feed_card("George H.", "listed a giveaway", "6 h ago", "Wavelength party game",
+                        description="Complete and in great shape, we just never play it anymore. Would love it to go to a good home.",
+                        tag="giveaway", distance="0.8 mi", image_url=url_for('static', filename='img/wavelength_game.jpg'), heading="h3") }}
+                    {{ feed_card("Sam F.", "joined a circle", "1 d ago", "Workantile Co-working",
+                        avatar_url=url_for('static', filename='img/sam_avatar.jpg'),
+                        description="Members and alumni of Ann Arbor's member-run co-working community.",
+                        tag="circle", image_url=url_for('static', filename='img/workantile_coworking.jpg'), heading="h3") }}
+                    {{ feed_card("Cory W.", "posted a request", "2 d ago", "Milk cartons for a kids craft",
+                        description="The kids want to build a mouse village. The instructions call for milk cartons (the kind with a peaked roof).",
+                        tag="wanted", distance="1.4 mi", heading="h3") }}
+                </div>
             </div>
         </div>
     </div>
@@ -62,40 +92,11 @@
 {% endif %}
 
 {% set show_cta = false %}
+{% set show_why = false %}
 {% include 'share/_meutch_pitch.html' %}
 
 <!-- ============================================
-     SEE IT IN ACTION — mock community feed
-     ============================================ -->
-<section class="landing-section">
-    <div class="container">
-        <h2 class="landing-section-title text-center mb-2">See it in action</h2>
-        <p class="text-center text-muted mb-5">Here's what a typical day on Meutch looks like.</p>
-
-        <div class="row justify-content-center">
-            <div class="col-lg-7">
-                <div class="d-grid gap-3">
-                    {{ feed_card("Nicki S.", "lent out", "3 h ago", "Sawhorses",
-                        description="Pair of Toughbuilt C700 sawhorses / job site table. Comes with a scrap of OSB that works as a current table top.",
-                        tag="on_loan", image_url=url_for('static', filename='img/sawhorses.jpg'), heading="h3") }}
-                    {{ feed_card("George H.", "listed a giveaway", "6 h ago", "Wavelength party game",
-                        description="Complete and in great shape, we just never play it anymore. Would love it to go to a good home.",
-                        tag="giveaway", distance="0.8 mi", image_url=url_for('static', filename='img/wavelength_game.jpg'), heading="h3") }}
-                    {{ feed_card("Sam F.", "joined a circle", "1 d ago", "Workantile Co-working",
-                        avatar_url=url_for('static', filename='img/sam_avatar.jpg'),
-                        description="Members and alumni of Ann Arbor's member-run co-working community.",
-                        tag="circle", image_url=url_for('static', filename='img/workantile_coworking.jpg'), heading="h3") }}
-                    {{ feed_card("Cory W.", "posted a request", "2 d ago", "Milk cartons for a kids craft",
-                        description="The kids want to build a mouse village. The instructions call for milk cartons (the kind with a peaked roof).",
-                        tag="wanted", distance="1.4 mi", heading="h3") }}
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- ============================================
-     SHARING IMAGE + QUOTE
+     SHARING IMAGE + WHY BORROW
      ============================================ -->
 <section class="landing-section landing-section-alt">
     <div class="container">
@@ -106,13 +107,11 @@
                      class="img-fluid landing-photo">
             </div>
             <div class="col-md-6">
-                <blockquote class="landing-quote">
-                    <p class="h4 mb-3">Humans thriving has always come from working together.</p>
-                    <p class="text-muted mb-0">
-                        Meutch is nonprofit, <a href="https://github.com/sfirke/meutch/" target="_blank" rel="noopener">open-source</a>, and community-driven.
-                        No ads, no data collection, no business model. Just people who enjoy helping.
-                    </p>
-                </blockquote>
+                {% include 'share/_why_borrow.html' %}
+                <p class="text-muted mb-0">
+                    Meutch is nonprofit, <a href="https://github.com/sfirke/meutch/" target="_blank" rel="noopener">open-source</a>, and community-driven.
+                    No ads, no data collection, no business model. Just people who enjoy helping.
+                </p>
             </div>
         </div>
     </div>
@@ -193,7 +192,7 @@
                         </h3>
                         <div id="faq5" class="accordion-collapse collapse" data-bs-parent="#landingFaq">
                             <div class="accordion-body">
-                                Meutch is initially focused on growing in Ann Arbor, MI where it was founded. If you live elsewhere, please use it &mdash; but you&rsquo;ll need to bring friends! If you&rsquo;re part of a group that already shares with each other, it could work. Drop <a href="https://www.samfirke.com" target="_blank" rel="noopener">Sam</a> a line with any questions.
+                                Meutch is initially focused on growing in Ann Arbor, MI where it was founded. If you live elsewhere, please use it, but you&rsquo;ll need to bring friends! If you&rsquo;re part of a group that already shares with each other, it could work. Drop <a href="https://www.samfirke.com" target="_blank" rel="noopener">Sam</a> a line with any questions.
                             </div>
                         </div>
                     </div>

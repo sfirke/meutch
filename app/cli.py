@@ -675,7 +675,7 @@ def _seed_development_data():
 
     # Get all existing items for loan requests and messages
     all_items = Item.query.all()
-    all_users = User.query.all()
+    all_users = User.query.filter_by(is_system=False).all()
 
     # Loan requests (create a few if none exist)
     existing_loan_requests = LoanRequest.query.count()
@@ -1492,7 +1492,7 @@ def check_digest_sends_logic(now_utc=None, force_send=False):
     from app.utils.home_feed import build_digest_payload
 
     now_utc = _to_utc(now_utc) or datetime.now(UTC)
-    users = User.query.filter_by(is_deleted=False).all()
+    users = User.query.filter_by(is_deleted=False, is_system=False).all()
 
     stats = {
         "total_users": len(users),

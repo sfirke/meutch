@@ -63,7 +63,7 @@
 
     <section class="component-sample">
         <h2>People</h2>
-        <p class="small text-muted mb-2"><code>avatar</code>: each size, each initials color, a one-word name and a photo</p>
+        <p class="small text-muted mb-2"><code>avatar</code>: each size, each initials color, a one-word name, a photo and the system account</p>
         <div class="d-flex flex-wrap gap-3 align-items-center mb-3">
             {{ avatar("Maya Chen", size="sm") }}
             {{ avatar("Maya Chen") }}
@@ -73,6 +73,7 @@
             {{ avatar("Priya Natarajan", size="lg") }}
             {{ avatar("Cher", size="lg") }}
             {{ avatar("Maya Chen", url_for('static', filename='img/logo_handshake.png'), size="lg") }}
+            {{ avatar("Meutch", size="lg", is_system=true) }}
         </div>
         <p class="small text-muted mb-2"><code>web_link</code></p>
         <div class="web-links">{{ web_link(sample_link) }}</div>

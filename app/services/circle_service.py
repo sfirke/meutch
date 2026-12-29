@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 
 from app import db
 from app.models import Circle, CircleJoinRequest, circle_members
-from app.services import message_service
+from app.services import system_account
 from app.services.exceptions import (
     AuthorizationError,
     ConflictError,
@@ -15,7 +15,6 @@ from app.utils.email import (
     send_circle_join_request_notification_email,
 )
 from app.utils.geocoding import GeocodingError, build_address_string, geocode_address
-from app.utils.messaging_queries import get_or_create_conversation
 from app.utils.storage import delete_file, is_valid_file_upload, upload_circle_image
 
 logger = logging.getLogger(__name__)
@@ -198,8 +197,11 @@ def handle_join_request(circle, join_request, acting_user, action):
     if join_request.status != "pending":
         raise InformationalError("This join request has already been handled.")
 
-    conversation = get_or_create_conversation(
-        "circle", circle.id, acting_user.id, join_request.user_id
+    if action not in {"approve", "reject"}:
+        raise InvalidActionError("Invalid action.")
+
+    conversation = system_account.open_system_conversation(
+        join_request.user_id, "circle", circle.id
     )
 
     if action == "approve":
@@ -211,24 +213,14 @@ def handle_join_request(circle, join_request, acting_user, action):
         )
         db.session.execute(stmt)
         join_request.status = "approved"
-        message_service.create_message(
-            acting_user.id,
-            join_request.user_id,
-            f"Your request to join '{circle.name}' has been approved.",
-            conversation_id=conversation.id,
-            notify=False,
-        )
-    elif action == "reject":
-        join_request.status = "rejected"
-        message_service.create_message(
-            acting_user.id,
-            join_request.user_id,
-            f"Your request to join '{circle.name}' has been denied.",
-            conversation_id=conversation.id,
-            notify=False,
-        )
+        body = f"The admins of '{circle.name}' have approved your request to join."
     else:
-        raise InvalidActionError("Invalid action.")
+        join_request.status = "rejected"
+        body = f"The admins of '{circle.name}' have denied your request to join."
+
+    join_request.decided_by_id = acting_user.id
+    join_request.decided_at = datetime.now(UTC)
+    system_account.send_system_message(conversation, join_request.user_id, body, notify=False)
 
     try:
         send_circle_join_request_decision_email(join_request)

@@ -1,29 +1,29 @@
 {% extends "base.html" %}
-{% from "components/forms.html" import form_field %}
+{% from "components/forms.html" import auth_card, form_field %}
 
 {% block title %}Confirm your email{% endblock %}
 
 {% block content %}
 {% set email_address = confirmation_email or form.email.data %}
-<div class="form-page">
-    <div class="mb-4">
-        {% if confirmation_source == 'expired' %}
-            <h1 class="mb-3">Get a new confirmation link</h1>
-            <p class="lead mb-0">That confirmation link has expired, but you can request a fresh one below.</p>
-        {% elif confirmation_source == 'login' %}
-            <h1 class="mb-3">Confirm your email to keep going</h1>
-            <p class="lead mb-0">Before you can log in, you need to confirm the email address on your account.</p>
-        {% elif confirmation_source == 'manual' %}
-            <h1 class="mb-3">Still need to confirm your email?</h1>
-            <p class="lead mb-0">Use the same email address you registered with. If you still have the earlier message, its link works for 24 hours.</p>
-        {% elif email_delivery_status == false %}
-            <h1 class="mb-3">Your account is ready</h1>
-            <p class="lead mb-0">We still need to send your confirmation email before you can log in.</p>
-        {% else %}
-            <h1 class="mb-3">Check your email</h1>
-            <p class="lead mb-0">You're almost done. Open the email we sent and click the confirmation link.</p>
-        {% endif %}
-    </div>
+{% if confirmation_source == 'expired' %}
+    {% set page_title = "Get a new confirmation link" %}
+    {% set page_lead = "That confirmation link has expired, but you can request a fresh one below." %}
+{% elif confirmation_source == 'login' %}
+    {% set page_title = "Confirm your email to keep going" %}
+    {% set page_lead = "Before you can log in, you need to confirm the email address on your account." %}
+{% elif confirmation_source == 'manual' %}
+    {% set page_title = "Still need to confirm your email?" %}
+    {% set page_lead = "Use the same email address you registered with. If you still have the earlier message, its link works for 24 hours." %}
+{% elif email_delivery_status == false %}
+    {% set page_title = "Your account is ready" %}
+    {% set page_lead = "We still need to send your confirmation email before you can log in." %}
+{% else %}
+    {% set page_title = "Check your email" %}
+    {% set page_lead = "You're almost done. Open the email we sent and click the confirmation link." %}
+{% endif %}
+
+{% call auth_card(page_title, wide=true) %}
+    <p>{{ page_lead }}</p>
 
     {% if email_address %}
         <div class="alert {% if email_delivery_status == false %}alert-warning{% else %}alert-info{% endif %}" role="alert">
@@ -35,47 +35,24 @@
         </div>
     {% endif %}
 
-    <div class="card mb-4">
-        <div class="card-body p-4">
-            <h2 class="h5 mb-3">What to do next</h2>
-            <ol class="mb-0 ps-3">
-                <li class="mb-2">Open your email inbox{% if email_address %} for <strong>{{ email_address }}</strong>{% endif %}.</li>
-                <li class="mb-2">Look for the subject line <strong>"Welcome to Meutch - Please confirm your email"</strong>.</li>
-                <li class="mb-2">Click the confirmation link in that email.</li>
-                <li>Come back to Meutch and log in.</li>
-            </ol>
-        </div>
-    </div>
+    <h2 class="form-section-title">What to do next</h2>
+    <ol class="ps-3">
+        <li class="mb-2">Open your email inbox{% if email_address %} for <strong>{{ email_address }}</strong>{% endif %}.</li>
+        <li class="mb-2">Look for the subject line <strong>"Welcome to Meutch - Please confirm your email"</strong>.</li>
+        <li class="mb-2">Click the confirmation link in that email. It works for 24 hours.</li>
+        <li>Come back to Meutch and log in.</li>
+    </ol>
 
-    <div class="row g-3 mb-4">
-        <div class="col-md-6">
-            <div class="card h-100">
-                <div class="card-body p-4">
-                    <h2 class="h6 mb-3">If you do not see the email</h2>
-                    <ul class="mb-0 ps-3">
-                        <li class="mb-2">Wait a minute or two, then refresh your inbox.</li>
-                        <li class="mb-2">Check Spam, Junk, Promotions, or Updates folders.</li>
-                        <li>Search your inbox for <strong>Meutch</strong>.</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-6">
-            <div class="card h-100">
-                <div class="card-body p-4">
-                    <h2 class="h6 mb-3">Good to know</h2>
-                    <ul class="mb-0 ps-3">
-                        <li class="mb-2">Each confirmation link works for 24 hours.</li>
-                        <li class="mb-2">If you requested multiple confirmation emails, use the newest one.</li>
-                        <li>You cannot log in until your email address is confirmed.</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
+    <h2 class="form-section-title">If you don't see the email</h2>
+    <ul class="ps-3">
+        <li class="mb-2">Wait a minute or two, then refresh your inbox.</li>
+        <li class="mb-2">Check Spam, Junk, Promotions, or Updates folders.</li>
+        <li class="mb-2">Search your inbox for <strong>Meutch</strong>.</li>
+        <li>If you asked for more than one email, use the newest one.</li>
+    </ul>
 
     {% if not show_resend %}
-        <p class="mb-3">
+        <p>
             <button
                 class="btn btn-link px-0"
                 type="button"
@@ -90,30 +67,22 @@
     {% endif %}
 
     <div class="collapse{% if show_resend %} show{% endif %}" id="resend-confirmation-panel">
-        <div class="card mb-4">
-            <div class="card-body p-4">
-                <h2 class="h5 mb-3">Send another confirmation email</h2>
-                <p class="text-muted mb-3">Enter the same email address you used when you registered.</p>
+        <h2 class="form-section-title">Send another confirmation email</h2>
+        <p class="text-muted">Enter the same email address you used when you registered.</p>
 
-                <form method="POST" novalidate>
-                    {{ form.hidden_tag() }}
-                    {{ form_field(form.email, autocomplete="email", spellcheck="false") }}
-                    {{ form.submit(class="btn btn-primary") }}
-                </form>
-            </div>
-        </div>
+        <form method="POST" novalidate>
+            {{ form.hidden_tag() }}
+            {{ form_field(form.email, autocomplete="email", spellcheck="false") }}
+            {{ form.submit(class="btn btn-primary") }}
+        </form>
     </div>
 
-    <div class="card mb-4">
-        <div class="card-body p-4">
-            <h2 class="h5 mb-2">Wrong email address?</h2>
-            <p class="mb-3">If you signed up with a typo or the wrong email address, Meutch cannot change the email on an unconfirmed account. Create a new account with the correct email address instead.</p>
-            <a class="btn btn-outline-secondary" href="{{ url_for('auth.register') }}">Start over with a different email</a>
-        </div>
-    </div>
+    <h2 class="form-section-title">Wrong email address?</h2>
+    <p>Meutch can't change the email on an unconfirmed account. If you signed up with a typo or the wrong address, create a new account with the right one.</p>
+    <a class="btn btn-outline-secondary" href="{{ url_for('auth.register') }}">Start over with a different email</a>
 
-    <p class="mb-0">
-        <a href="{{ url_for('auth.login') }}">Back to log in</a>
-    </p>
-</div>
+    <div class="auth-links">
+        <p><a href="{{ url_for('auth.login') }}">Back to log in</a></p>
+    </div>
+{% endcall %}
 {% endblock %}

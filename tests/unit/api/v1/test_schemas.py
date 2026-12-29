@@ -50,6 +50,7 @@ class TestApiSchemas:
             "full_name": "Ada Lovelace",
             "profile_image_url": "https://example.com/profiles/ada.png",
             "profile_viewable": False,
+            "is_system": False,
         }
         assert "email" not in payload
         assert "password_hash" not in payload
@@ -104,6 +105,7 @@ class TestApiSchemas:
                 "full_name": "Grace Hopper",
                 "profile_image_url": "https://example.com/profiles/grace.png",
                 "profile_viewable": False,
+                "is_system": False,
             },
             "category": {
                 "id": str(category.id),

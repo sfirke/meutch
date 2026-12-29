@@ -1,4 +1,4 @@
-from flask import flash, redirect, render_template, request, url_for
+from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, logout_user
 
 from app import db
@@ -379,6 +379,8 @@ def user_profile(user_id):
 
     if current_user.is_admin or current_user.id == user_id:
         user = db.get_or_404(User, user_id)
+        if user.is_system:
+            abort(404)
     else:
         target_user = db.session.get(User, user_id)
         access_reason = profile_access_reason(current_user, target_user)
