@@ -185,6 +185,8 @@ class CircleUuidSearchForm(FlaskForm):
 class CircleJoinRequestForm(FlaskForm):
     message = TextAreaField(
         "Message to Circle Admins",
+        # Browsers submit line breaks as CRLF, but the textarea's maxlength counts each as one character.
+        filters=[lambda value: value.replace("\r\n", "\n") if value else value],
         validators=[Optional(), Length(max=500)],
     )
     submit = SubmitField("Request to join")

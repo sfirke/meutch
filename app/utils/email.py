@@ -494,13 +494,9 @@ def send_circle_join_request_decision_email(join_request):
     if join_request.status == "approved":
         subject = f"Meutch - Join Request Approved for {circle.name}"
         decision_text = "approved"
-        button_text = "View Circle"
-        html_color = "#28a745"
     elif join_request.status == "rejected":
         subject = f"Meutch - Join Request Denied for {circle.name}"
         decision_text = "denied"
-        button_text = "Browse Other Circles"
-        html_color = "#dc3545"
     else:
         current_app.logger.error(
             f"Unknown join request status '{join_request.status}' for request {join_request.id}"
@@ -512,9 +508,6 @@ def send_circle_join_request_decision_email(join_request):
 Hello {requesting_user.first_name},
 
 The admins of the circle "{circle.name}" have {decision_text} your request to join.
-
-Circle: {circle.name}
-Status: {decision_text.title()}
 """
         + (
             f"""
@@ -535,11 +528,8 @@ You can search for other circles to join by visiting your Meutch account.
 """
         )
         + """
-Thank you for using Meutch!
-
 Best regards,
-The Meutch Team
-    """.strip()
+The Meutch Team"""
     )
 
     # Create HTML content for better presentation
@@ -547,14 +537,9 @@ The Meutch Team
         f"""
     <html>
     <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-        <h2 style="color: #333;">Circle Join Request {decision_text.title()}</h2>
+        <p>Hello {escape(requesting_user.first_name)},</p>
 
         <p>The admins of the circle "{escape(circle.name)}" have {decision_text} your request to join.</p>
-
-        <div style="background-color: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
-            <p><strong>Circle:</strong> {escape(circle.name)}</p>
-            <p><strong>Status:</strong> <span style="color: {html_color}; font-weight: bold;">{decision_text.title()}</span></p>
-        </div>
         """
         + (
             f"""
@@ -570,8 +555,8 @@ The Meutch Team
             f"""
         <div style="text-align: center; margin: 30px 0;">
             <a href="{circle_url}"
-               style="background-color: {html_color}; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; display: inline-block;">
-                {button_text}
+               style="background-color: #28a745; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; display: inline-block;">
+                View Circle
             </a>
         </div>
         """
@@ -583,10 +568,6 @@ The Meutch Team
         """
         )
         + """
-        <p style="color: #666; font-size: 14px;">
-            Thank you for using Meutch!
-        </p>
-
         <hr style="margin-top: 30px; border: none; border-top: 1px solid #ddd;">
         <p style="color: #999; font-size: 12px;">
             Best regards,<br>
