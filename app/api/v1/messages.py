@@ -153,7 +153,9 @@ def start_message_thread():
 
     if data.get("item_id") is not None:
         item = db.get_or_404(Item, data["item_id"])
-        message = message_service.start_item_conversation(item, current_user, data["body"])
+        message = message_service.start_item_conversation(
+            item, current_user, data["body"], share_token=data["share_token"]
+        )
     else:
         item_request = db.get_or_404(ItemRequest, data["request_id"])
         if item_request.status == "deleted":

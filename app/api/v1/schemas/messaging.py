@@ -140,6 +140,7 @@ class MessageStartSchema(ApiSchema):
     body = fields.String(required=True, validate=validate.Length(min=1, max=1000))
     item_id = fields.UUID(load_default=None, allow_none=True)
     request_id = fields.UUID(load_default=None, allow_none=True)
+    share_token = fields.String(load_default=None, allow_none=True)
 
     @validates_schema
     def validate_target(self, data, **kwargs):

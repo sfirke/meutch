@@ -1,5 +1,7 @@
 """Item read and write endpoints for API v1."""
 
+from datetime import UTC, datetime, timedelta
+
 from flask import abort
 from flask_jwt_extended import jwt_required
 
@@ -21,20 +23,35 @@ from app.api.v1.schemas.items import (
     ItemDetailSchema,
     ItemImageOrderSchema,
     ItemImagesUploadSchema,
+    ItemShareLinkResponseSchema,
     ItemSummarySchema,
     ItemUpdatePayloadSchema,
     ItemWritePayloadSchema,
 )
-from app.api.v1.schemas.query import ItemListQuerySchema, MyItemsQuerySchema
+from app.api.v1.schemas.query import (
+    ItemListQuerySchema,
+    ItemShareTokenQuerySchema,
+    MyItemsQuerySchema,
+    SharedItemQuerySchema,
+)
 from app.models import Item, ItemImage
 from app.services import giveaway_service, item_service
-from app.services.exceptions import AuthorizationError, InformationalError
+from app.services.exceptions import AuthorizationError, ConflictError, InformationalError
 from app.utils.item_queries import build_find_results
+from app.utils.item_share import (
+    ITEM_SHARE_TOKEN_MAX_AGE_DAYS,
+    build_item_share_url,
+    item_supports_share_links,
+    verify_item_share_token,
+)
 from app.utils.item_visibility import build_item_access_state
 from app.utils.pagination import ListPagination
 
 ITEM_LIST_QUERY_SCHEMA = ItemListQuerySchema()
 MY_ITEMS_QUERY_SCHEMA = MyItemsQuerySchema()
+ITEM_SHARE_TOKEN_QUERY_SCHEMA = ItemShareTokenQuerySchema()
+SHARED_ITEM_QUERY_SCHEMA = SharedItemQuerySchema()
+ITEM_SHARE_LINK_RESPONSE_SCHEMA = ItemShareLinkResponseSchema()
 ITEM_SUMMARY_SCHEMA = ItemSummarySchema(many=True)
 ITEM_DETAIL_SCHEMA = ItemDetailSchema()
 ITEM_DETAIL_RESPONSE_SCHEMA = ItemDetailResponseSchema()
@@ -50,8 +67,8 @@ GIVEAWAY_RECIPIENT_MUTATION_RESPONSE_SCHEMA = GiveawayRecipientMutationResponseS
 GIVEAWAY_ITEM_RESPONSE_SCHEMA = GiveawayItemResponseSchema()
 
 
-def _build_item_access_state_or_raise(item):
-    access_state = build_item_access_state(item, current_user)
+def _build_item_access_state_or_raise(item, share_token=None):
+    access_state = build_item_access_state(item, current_user, share_token=share_token)
     if not access_state["can_view"]:
         if access_state["claimed_unavailable"]:
             abort(404)
@@ -117,8 +134,9 @@ def _build_item_response_payload(item, access_state=None):
     }
 
 
-def _serialize_item_response(item):
-    payload = _build_item_response_payload(item)
+def _serialize_item_response(item, share_token=None):
+    access_state = _build_item_access_state_or_raise(item, share_token)
+    payload = _build_item_response_payload(item, access_state)
     return dump_with_viewable_profiles(ITEM_DETAIL_RESPONSE_SCHEMA, payload, [item.owner_id])
 
 
@@ -196,9 +214,48 @@ def list_my_items():
 @jwt_required()
 @read_limit()
 def get_item(item_id):
-    """Return item details when the authenticated user can view them."""
+    """Return item details when the user, or their share link, can view them."""
     item = db.get_or_404(Item, item_id)
-    return _serialize_item_response(item)
+    query_data = load_query_data(ITEM_SHARE_TOKEN_QUERY_SCHEMA)
+    return _serialize_item_response(item, query_data["share_token"])
+
+
+@bp.get("/items/shared")
+@jwt_required()
+@read_limit()
+def get_shared_item():
+    """Return the item a share link points to; 404 once the link has expired.
+
+    The token is a query parameter, not part of the path, because API request
+    logs record the path.
+    """
+    share_token = load_query_data(SHARED_ITEM_QUERY_SCHEMA)["share_token"]
+    item, error = verify_item_share_token(share_token)
+    if error:
+        abort(404)
+    return _serialize_item_response(item, share_token)
+
+
+@bp.post("/items/<uuid:item_id>/share-link")
+@jwt_required()
+@mutation_limit()
+def create_item_share_link(item_id):
+    """Generate a public link to a loan item. Earlier links keep working."""
+    item = db.get_or_404(Item, item_id)
+    _ensure_current_user_owns_item(item)
+    if not item_supports_share_links(item):
+        raise ConflictError("Share links are for items you lend, not giveaways.")
+
+    expires_at = datetime.now(UTC) + timedelta(days=ITEM_SHARE_TOKEN_MAX_AGE_DAYS)
+    return ITEM_SHARE_LINK_RESPONSE_SCHEMA.dump(
+        {
+            "share_link": {
+                "url": build_item_share_url(item),
+                "expires_at": expires_at,
+                "valid_days": ITEM_SHARE_TOKEN_MAX_AGE_DAYS,
+            }
+        }
+    ), 201
 
 
 @bp.post("/items")
