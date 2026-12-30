@@ -4,10 +4,18 @@ from unittest.mock import patch
 import pytest
 
 from app import db
-from app.models import ApiTokenFamily, LoanRequest, User, circle_members
+from app.models import ApiTokenFamily, Item, LoanRequest, Message, User, circle_members
 from app.services import account_service, api_token_service
 from conftest import TEST_PASSWORD
-from tests.factories import CircleFactory, ItemFactory, LoanRequestFactory, UserFactory
+from tests.factories import (
+    CircleFactory,
+    ConversationFactory,
+    GiveawayInterestFactory,
+    ItemFactory,
+    LoanRequestFactory,
+    MessageFactory,
+    UserFactory,
+)
 
 
 class TestAccountService:
@@ -42,6 +50,30 @@ class TestAccountService:
             assert user.deleted_at is not None
             assert user.email.startswith("deleted_")
             mock_email.assert_called_once()
+
+    def test_delete_user_account_removes_items_with_loan_messages_or_interest(self, app):
+        with app.app_context():
+            user = UserFactory()
+            borrower = UserFactory()
+            loan_item = ItemFactory(owner=user, is_giveaway=False)
+            loan = LoanRequestFactory(item=loan_item, borrower=borrower, status="completed")
+            message = MessageFactory(
+                sender=borrower,
+                recipient=user,
+                conversation=ConversationFactory(context_type="item", context_id=loan_item.id),
+                loan_request=loan,
+            )
+            giveaway = ItemFactory(owner=user, is_giveaway=True, claim_status="unclaimed")
+            GiveawayInterestFactory(item=giveaway, user=borrower, status="active")
+            db.session.commit()
+            user_id, message_id = user.id, message.id
+
+            with patch("app.services.account_service.send_account_deletion_email"):
+                account_service.delete_user_account(user)
+
+            assert db.session.get(User, user_id).is_deleted is True
+            assert Item.query.filter_by(owner_id=user_id).count() == 0
+            assert db.session.get(Message, message_id) is None
 
     def test_delete_user_account_keeps_images_and_sends_no_email_when_commit_fails(self, app):
         with app.app_context():

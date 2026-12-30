@@ -468,7 +468,11 @@ def delete_item(item, acting_user):
     return item
 
 
-def delete_item_with_cleanup(item):
+def remove_item_records(item):
+    """Delete an item and everything that refers to it, without committing.
+
+    Returns the item's image URLs, for the caller to delete after its commit.
+    """
     image_urls = [image.url for image in item.images]
     # Delete messages via conversation lookup
     conversation_ids = (
@@ -495,6 +499,11 @@ def delete_item_with_cleanup(item):
     GiveawayInterest.query.filter_by(item_id=item.id).delete()
     item.tags.clear()
     db.session.delete(item)
+    return image_urls
+
+
+def delete_item_with_cleanup(item):
+    image_urls = remove_item_records(item)
 
     try:
         db.session.commit()
