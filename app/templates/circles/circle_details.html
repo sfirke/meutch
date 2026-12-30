@@ -145,10 +145,10 @@
                                 {{ form.csrf_token }}
                                 <button type="submit" class="btn btn-primary btn-sm">Approve</button>
                             </form>
-                            <form action="{{ url_for('circles.handle_join_request', circle_id=circle.id, request_id=request.id, action='reject') }}" method="POST">
-                                {{ form.csrf_token }}
-                                <button type="submit" class="btn btn-outline-secondary btn-sm">Reject</button>
-                            </form>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#rejectRequestModal"
+                                    data-requester-name="{{ request.user.full_name }}" data-action-url="{{ url_for('circles.handle_join_request', circle_id=circle.id, request_id=request.id, action='reject') }}">
+                                Reject
+                            </button>
                         </div>
                     </li>
                 {% endfor %}
@@ -295,6 +295,27 @@
             <p>You are the last member of {{ circle.name }}. Leaving will delete the circle for good.</p>
         {% endif %}
     {% endcall %}
+{% endif %}
+{% if circle.is_admin(current_user) %}
+    {% call(part) confirm_dialog("rejectRequestModal", "Reject this request?") %}
+        {% if part == "body" %}
+            <p><strong class="confirm-dialog-subject"></strong> won't be added to the circle.</p>
+            <form method="post" action="" id="reject-request-form">
+                {{ rejection_form.csrf_token }}
+                {{ form_field(rejection_form.message, help="They'll see this as a message from the circle's admins.", wrapper_class="", rows="3", maxlength="500") }}
+            </form>
+        {% else %}
+            <button type="submit" form="reject-request-form" class="btn btn-primary">Reject</button>
+        {% endif %}
+    {% endcall %}
+    <script>
+        document.getElementById('rejectRequestModal').addEventListener('show.bs.modal', function(event) {
+            var form = document.getElementById('reject-request-form');
+            this.querySelector('.confirm-dialog-subject').textContent = event.relatedTarget.dataset.requesterName;
+            form.reset();
+            form.action = event.relatedTarget.dataset.actionUrl;
+        });
+    </script>
 {% endif %}
 {% if is_member and circle.is_admin(current_user) %}
     {% call(part) confirm_dialog("removeMemberModal", "Remove this member?", action="", form=form, confirm_label="Remove", confirm_class="btn-danger") %}

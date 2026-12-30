@@ -192,6 +192,16 @@ class CircleJoinRequestForm(FlaskForm):
     submit = SubmitField("Request to join")
 
 
+class CircleJoinRejectionForm(FlaskForm):
+    # Browsers submit line breaks as CRLF, but the textarea's maxlength counts each as one character.
+    message = TextAreaField(
+        "Message (optional)",
+        filters=[lambda value: value.replace("\r\n", "\n") if value else value],
+        validators=[Optional(), Length(max=500)],
+    )
+    submit = SubmitField("Reject")
+
+
 class CircleRegionalSettingsForm(FlaskForm):
     is_regional = BooleanField("This is a regional circle")
     regional_radius_miles = IntegerField("Circle's radius in miles", validators=[Optional()])

@@ -6,6 +6,7 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 
 ### Features
 **Minor**:
+- Circle admins can include a message when they reject a request to join, for example to suggest starting a circle closer to home. It's shown as coming from the circle's admins ([#655](https://github.com/sfirke/meutch/pull/655)).
 - When a circle admin approves or denies a request to join, the reply now comes from Meutch on behalf of the circle's admins, not from the admin who clicked. It's labeled as an automated message. The person asking no longer sees who decided, and the admin's inbox stays clear ([#654](https://github.com/sfirke/meutch/pull/654)).
 - The email telling you whether your request to join a circle was approved or denied now says so once, instead of repeating it in a status box. It also no longer ends with "Thank you for using Meutch!" ([#657](https://github.com/sfirke/meutch/pull/657)).
 - The public pages are plainer and more specific. The homepage explains borrowing with a real-life example instead of a row of icon cards, and shows the sample feed right at the top. How it works, About and the page about confirming your email have fewer boxes and shorter text. Meutch's tagline is now "Borrowing is better" ([#652](https://github.com/sfirke/meutch/pull/652)).
@@ -20,6 +21,7 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 - `www.meutch.com` now takes you to `meutch.com`. Each address kept its own login, so if you logged in on one and came back on the other you looked logged out, even with "Remember this device for 30 days" checked. If you were only logged in on `www.meutch.com`, you'll need to log in once more ([#653](https://github.com/sfirke/meutch/pull/653)).
 
 ### API development
+- `POST /api/v1/circles/<id>/join-requests/<id>/reject` accepts an optional `message` for the person who asked to join ([#655](https://github.com/sfirke/meutch/pull/655)).
 - `GET /api/v1/messages/<id>` now returns `can_reply`, which is false for automated messages. Replying to one returns a 400 ([#654](https://github.com/sfirke/meutch/pull/654)).
 - Added `GET /api/v1/circles/<id>/join-requests` so circle admins can review pending join requests in the mobile app. Circle details now also say whether the circle has a location ([#637](https://github.com/sfirke/meutch/pull/637)).
 - `POST /api/v1/auth/register` now requires `age_confirm: true`, the same age confirmation the website's sign up form asks for ([#642](https://github.com/sfirke/meutch/pull/642)).

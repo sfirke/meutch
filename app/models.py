@@ -1098,6 +1098,7 @@ class CircleJoinRequest(db.Model):
         nullable=True,
     )
     decided_at = db.Column(db.DateTime, nullable=True)
+    decision_message = db.Column(db.Text, nullable=True)
 
     circle = db.relationship(
         "Circle", backref=db.backref("join_requests", cascade="all, delete-orphan")
