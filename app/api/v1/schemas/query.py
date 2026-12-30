@@ -76,18 +76,6 @@ class ItemListQuerySchema(PaginationQuerySchema):
     )
 
 
-class ItemShareTokenQuerySchema(ApiSchema):
-    """Share-link token that opens an item to someone outside the owner's circles."""
-
-    share_token = fields.String(load_default=None)
-
-
-class SharedItemQuerySchema(ApiSchema):
-    """Query parameters for resolving a share link to its item."""
-
-    share_token = fields.String(required=True)
-
-
 class MyItemsQuerySchema(PaginationQuerySchema):
     """Query parameters for listing the authenticated user's own items."""
 
@@ -164,3 +152,15 @@ class LoanListQuerySchema(PaginationQuerySchema):
         load_default="active",
         validate=validate.OneOf(["active", "pending", "all"]),
     )
+
+
+class ItemShareTokenQuerySchema(ApiSchema):
+    """Share-link token that opens an item to someone outside the owner's circles."""
+
+    share_token = fields.String(load_default=None)
+
+
+class SharedItemQuerySchema(ApiSchema):
+    """Query parameters for resolving a share link to its item."""
+
+    share_token = fields.String(required=True)
