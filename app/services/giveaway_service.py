@@ -252,7 +252,11 @@ def select_recipient(item, owner_id, selection_method, selected_user_id=None):
     if not item.is_giveaway:
         raise InvalidActionError("This item is not a giveaway.")
 
-    if item.claim_status not in [None, "unclaimed", "pending_pickup"]:
+    # change_recipient handles this case, and puts the first person back in line.
+    if item.claim_status == "pending_pickup":
+        raise ConflictError("Someone has already been chosen for this giveaway.")
+
+    if item.claim_status not in [None, "unclaimed"]:
         raise ConflictError("This giveaway has already been claimed.")
 
     active_interests = (
