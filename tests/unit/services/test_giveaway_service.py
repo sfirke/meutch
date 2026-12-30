@@ -230,6 +230,24 @@ class TestGiveawayService:
             with pytest.raises(ConflictError, match="No interested users"):
                 giveaway_service.select_recipient(item, owner.id, "first")
 
+    def test_select_recipient_refuses_when_someone_is_already_chosen(self, app):
+        with app.app_context():
+            owner = UserFactory()
+            first = UserFactory()
+            second = UserFactory()
+            item = ItemFactory(owner=owner, is_giveaway=True, claim_status="unclaimed")
+            GiveawayInterestFactory(item=item, user=first, status="active")
+            waiting = GiveawayInterestFactory(item=item, user=second, status="active")
+
+            with patch("app.services.message_service.send_message_notification_email"):
+                giveaway_service.select_recipient(item, owner.id, "manual", first.id)
+
+            with pytest.raises(ConflictError, match="already been chosen"):
+                giveaway_service.select_recipient(item, owner.id, "manual", second.id)
+
+            assert item.claimed_by_id == first.id
+            assert waiting.status == "active"
+
     def test_select_recipient_manual_accepts_user_with_active_interest(self, app):
         with app.app_context():
             owner = UserFactory()
