@@ -1,6 +1,7 @@
 """Shared Marshmallow schema primitives for the API."""
 
 import json
+from datetime import UTC
 
 from marshmallow import Schema, ValidationError, fields, pre_load, validate
 from werkzeug.datastructures import FileStorage
@@ -181,11 +182,19 @@ class ApiSchema(Schema):
 
 
 class ApiDateTime(fields.DateTime):
-    """Datetime field that always emits ISO 8601 strings."""
+    """Datetime field that always emits ISO 8601 strings with a UTC offset.
+
+    Our naive datetime columns hold UTC. Without an offset, clients read them as local time.
+    """
 
     def __init__(self, *args, **kwargs):
         kwargs.setdefault("format", "iso")
         super().__init__(*args, **kwargs)
+
+    def _serialize(self, value, attr, obj, **kwargs):
+        if value is not None and value.tzinfo is None:
+            value = value.replace(tzinfo=UTC)
+        return super()._serialize(value, attr, obj, **kwargs)
 
 
 class LocationFieldsMixin:
