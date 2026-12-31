@@ -43,7 +43,7 @@ def verify_item_share_token(token, max_age_seconds=ITEM_SHARE_TOKEN_MAX_AGE_SECO
         return None, "invalid"
 
     item = db.session.get(Item, item_id)
-    if not item or not item_supports_share_links(item):
+    if not item_supports_share_links(item) or item.owner.is_deleted:
         return None, "invalid"
 
     return item, None

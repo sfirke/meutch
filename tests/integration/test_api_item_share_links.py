@@ -8,9 +8,10 @@ from urllib.parse import urlparse
 import pytest
 
 from app import db
-from app.models import LoanRequest, Message
+from app.models import Item, LoanRequest, Message
+from app.services.account_service import delete_user_account
 from app.utils.item_share import generate_item_share_token
-from tests.factories import CircleFactory, ItemFactory, UserFactory
+from tests.factories import CircleFactory, ItemFactory, LoanRequestFactory, UserFactory
 
 from .api_test_helpers import auth_headers, login_api_user
 
@@ -178,3 +179,52 @@ class TestActOnSharedItem:
             assert Message.query.count() == 0
 
         assert send(share_token=shared["token"]).status_code == 201
+
+
+class TestDeletedOwner:
+    """An item on loan outlives its owner's account, but its share links do not."""
+
+    @pytest.fixture(autouse=True)
+    def owner_deleted(self, app, shared):
+        with app.app_context():
+            item = db.session.get(Item, shared["item_id"])
+            LoanRequestFactory(
+                item=item,
+                status="approved",
+                start_date=date.today(),
+                end_date=date.today() + timedelta(days=3),
+            )
+            db.session.commit()
+            with patch("app.services.account_service.send_account_deletion_email"):
+                delete_user_account(item.owner)
+            assert db.session.get(Item, shared["item_id"]) is not None
+
+    def test_link_no_longer_opens_the_item(self, client, shared):
+        query = {"share_token": shared["token"]}
+        resolved = client.get(
+            "/api/v1/items/shared", query_string=query, headers=shared["outsider"]
+        )
+        detail = client.get(
+            f"/api/v1/items/{shared['item_id']}", query_string=query, headers=shared["outsider"]
+        )
+
+        assert resolved.status_code == 404
+        assert detail.status_code == 403
+
+    def test_web_preview_is_not_found(self, client, shared):
+        assert client.get(f"/share/item/{shared['token']}").status_code == 404
+
+    def test_link_no_longer_allows_messages(self, client, app, shared):
+        response = client.post(
+            "/api/v1/messages",
+            json={
+                "item_id": shared["item_id"],
+                "body": "Is it cordless?",
+                "share_token": shared["token"],
+            },
+            headers=shared["outsider"],
+        )
+
+        assert response.status_code == 403
+        with app.app_context():
+            assert Message.query.count() == 0
