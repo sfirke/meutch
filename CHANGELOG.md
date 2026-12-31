@@ -22,6 +22,7 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 
 ### API development
 - `POST /api/v1/circles/<id>/join-requests/<id>/reject` accepts an optional `message` for the person who asked to join ([#655](https://github.com/sfirke/meutch/pull/655)).
+- Added `GET /api/v1/categories/<id>/items` and `GET /api/v1/tags/<id>/items` so the mobile app can list the items in a category or with a tag, like the website ([#659](https://github.com/sfirke/meutch/pull/659)).
 - `GET /api/v1/messages/<id>` now returns `can_reply`, which is false for automated messages. Replying to one returns a 400 ([#654](https://github.com/sfirke/meutch/pull/654)).
 - Added `GET /api/v1/circles/<id>/join-requests` so circle admins can review pending join requests in the mobile app. Circle details now also say whether the circle has a location ([#637](https://github.com/sfirke/meutch/pull/637)).
 - `POST /api/v1/auth/register` now requires `age_confirm: true`, the same age confirmation the website's sign up form asks for ([#642](https://github.com/sfirke/meutch/pull/642)).
