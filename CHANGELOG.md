@@ -14,6 +14,7 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 - The digest email is easier to skim. Each section heading says what happened ("Giveaways posted", "Requests found") and each line is just the item and who posted it. Items without a photo no longer show the placeholder patch. Your own giveaways, requests and loans now appear too, marked "you", so you can see your post went out ([#625](https://github.com/sfirke/meutch/pull/625)).
 
 ### Bug fixes
+- In the mobile app, messages and loan requests no longer say "just now" for hours after they were sent. The API now includes the timezone with every time it sends ([#658](https://github.com/sfirke/meutch/pull/658)).
 - A message sent with a request to join a circle is no longer refused as too long when it has line breaks and is just within the 500-character limit ([#656](https://github.com/sfirke/meutch/pull/656)).
 - If saving a change failed partway, a circle, profile photo or item could be left pointing at an image that had already been deleted. This could happen when a circle was deleted after its last member left, when a circle's or profile's image was changed or removed, or when an account was deleted. Old images are now only removed once the change is saved. A new image that fails to upload no longer wipes out the old one. The "your account was deleted" email is now only sent once the deletion is saved ([#639](https://github.com/sfirke/meutch/pull/639)).
 - Leaving a circle as its last member now deletes the circle as intended. Before, it failed with an error if anyone had ever asked to join the circle ([#637](https://github.com/sfirke/meutch/pull/637)).
@@ -21,6 +22,7 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 
 ### API development
 - `POST /api/v1/circles/<id>/join-requests/<id>/reject` accepts an optional `message` for the person who asked to join ([#655](https://github.com/sfirke/meutch/pull/655)).
+- Added `GET /api/v1/categories/<id>/items` and `GET /api/v1/tags/<id>/items` so the mobile app can list the items in a category or with a tag, like the website ([#659](https://github.com/sfirke/meutch/pull/659)).
 - `GET /api/v1/messages/<id>` now returns `can_reply`, which is false for automated messages. Replying to one returns a 400 ([#654](https://github.com/sfirke/meutch/pull/654)).
 - Added `GET /api/v1/circles/<id>/join-requests` so circle admins can review pending join requests in the mobile app. Circle details now also say whether the circle has a location ([#637](https://github.com/sfirke/meutch/pull/637)).
 - Added `POST /api/v1/items/<id>/share-link` and `GET /api/v1/items/shared` so the mobile app can make and open 30-day links to loan items. Item details, loan requests and messages accept a `share_token`, so someone with a link can ask to borrow the item without sharing a circle with its owner ([#660](https://github.com/sfirke/meutch/pull/660)).

@@ -63,6 +63,30 @@ class TestApiMessaging:
         assert payload["conversations"][0]["unread_count"] == 1
         assert payload["conversations"][0]["item_request"]["title"] == "Need a melon baller"
 
+    def test_message_timestamps_include_utc_offset(self, client, app):
+        with app.app_context():
+            sender = UserFactory()
+            recipient = UserFactory(email_confirmed=True)
+            item = ItemFactory(owner=recipient)
+            conversation = ConversationFactory(context_type="item", context_id=item.id)
+            message = MessageFactory(
+                sender=sender,
+                recipient=recipient,
+                conversation=conversation,
+                timestamp=datetime(2026, 6, 3, 12, 30),
+            )
+            db.session.commit()
+            message_id = message.id
+            access_token = login_api_user(client, recipient.email)
+
+        response = client.get(
+            f"/api/v1/messages/{message_id}",
+            headers=auth_headers(access_token),
+        )
+
+        assert response.status_code == 200
+        assert response.get_json()["messages"][0]["timestamp"] == "2026-06-03T12:30:00+00:00"
+
     def test_message_thread_returns_history_without_marking_read(self, client, app):
         with app.app_context():
             sender = UserFactory()
