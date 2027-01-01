@@ -6,6 +6,7 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 
 ### Features
 **Minor**:
+- The mobile app can send notifications to your phone about messages, loans and circle requests. You can choose to get those instead of the emails. The privacy policy explains what this shares and with whom ([#665](https://github.com/sfirke/meutch/pull/665)).
 - Circle admins can include a message when they reject a request to join, for example to suggest starting a circle closer to home. It's shown as coming from the circle's admins ([#655](https://github.com/sfirke/meutch/pull/655)).
 - When a circle admin approves or denies a request to join, the reply now comes from Meutch on behalf of the circle's admins, not from the admin who clicked. It's labeled as an automated message. The person asking no longer sees who decided, and the admin's inbox stays clear ([#654](https://github.com/sfirke/meutch/pull/654)).
 - The email telling you whether your request to join a circle was approved or denied now says so once, instead of repeating it in a status box. It also no longer ends with "Thank you for using Meutch!" ([#657](https://github.com/sfirke/meutch/pull/657)).
@@ -21,6 +22,7 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 - On a phone, the menu now slides in from the side and closes when you tap anywhere outside it, instead of staying open until you tapped the menu button again. That tap only closes the menu, so it no longer opens whatever was underneath ([#636](https://github.com/sfirke/meutch/pull/636)).
 
 ### API development
+- Added `PUT` and `DELETE /api/v1/me/push-device` to turn push notifications on or off for a login session, and `push_replaces_email` in `/api/v1/me/settings` ([#665](https://github.com/sfirke/meutch/pull/665)).
 - `POST /api/v1/circles/<id>/join-requests/<id>/reject` accepts an optional `message` for the person who asked to join ([#655](https://github.com/sfirke/meutch/pull/655)).
 - Added `GET /api/v1/categories/<id>/items` and `GET /api/v1/tags/<id>/items` so the mobile app can list the items in a category or with a tag, like the website ([#659](https://github.com/sfirke/meutch/pull/659)).
 - `GET /api/v1/messages/<id>` now returns `can_reply`, which is false for automated messages. Replying to one returns a 400 ([#654](https://github.com/sfirke/meutch/pull/654)).
