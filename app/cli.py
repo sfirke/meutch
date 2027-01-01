@@ -1306,6 +1306,7 @@ def check_loan_reminders_logic(
     Returns a dict with statistics about emails sent.
     """
 
+    from app.services import push_service
     from app.utils.email import (
         send_loan_due_soon_email,
         send_loan_due_today_borrower_email,
@@ -1313,6 +1314,11 @@ def check_loan_reminders_logic(
         send_loan_overdue_borrower_email,
         send_loan_overdue_owner_email,
     )
+
+    def notify(user, loan, body, send_email):
+        return push_service.push_then_email(
+            user, lambda: push_service.loan_notification(loan, body), send_email
+        )
 
     today = today or date.today()
 
@@ -1334,7 +1340,12 @@ def check_loan_reminders_logic(
         # 1. Check for 3-day reminders
         if days_until == 3 and (force_loan_reminders or not loan.due_soon_reminder_sent):
             try:
-                if send_loan_due_soon_email(loan):
+                if notify(
+                    loan.borrower,
+                    loan,
+                    "Due back in 3 days",
+                    lambda: send_loan_due_soon_email(loan),
+                ):
                     loan.due_soon_reminder_sent = datetime.now(UTC)
                     db.session.commit()
                     stats["due_soon"] += 1
@@ -1347,8 +1358,18 @@ def check_loan_reminders_logic(
         # 2. Check for due date reminders
         elif days_until == 0 and (force_loan_reminders or not loan.due_date_reminder_sent):
             try:
-                borrower_sent = send_loan_due_today_borrower_email(loan)
-                owner_sent = send_loan_due_today_owner_email(loan)
+                borrower_sent = notify(
+                    loan.borrower,
+                    loan,
+                    "Due back today",
+                    lambda: send_loan_due_today_borrower_email(loan),
+                )
+                owner_sent = notify(
+                    loan.item.owner,
+                    loan,
+                    "Due back to you today",
+                    lambda: send_loan_due_today_owner_email(loan),
+                )
 
                 if borrower_sent or owner_sent:
                     loan.due_date_reminder_sent = datetime.now(UTC)
@@ -1388,8 +1409,19 @@ def check_loan_reminders_logic(
                 continue
 
             try:
-                borrower_sent = send_loan_overdue_borrower_email(loan, days_overdue)
-                owner_sent = send_loan_overdue_owner_email(loan, days_overdue)
+                overdue = f"{days_overdue} day{'s' if days_overdue != 1 else ''} overdue"
+                borrower_sent = notify(
+                    loan.borrower,
+                    loan,
+                    overdue,
+                    lambda: send_loan_overdue_borrower_email(loan, days_overdue),
+                )
+                owner_sent = notify(
+                    loan.item.owner,
+                    loan,
+                    f"Your item is {overdue}",
+                    lambda: send_loan_overdue_owner_email(loan, days_overdue),
+                )
 
                 if borrower_sent or owner_sent:
                     loan.last_overdue_reminder_sent = datetime.now(UTC)
@@ -1816,6 +1848,29 @@ def check_loan_reminders(force_digest, force_loan_reminders, today_override, dig
         f"{digest_stats['by_cadence'][User.DIGEST_FREQUENCY_NONE]['errors']}"
     )
     click.echo("✅ Done!")
+
+
+@click.group()
+def push():
+    """Push notification commands."""
+    pass
+
+
+@push.command("check-receipts")
+@with_appcontext
+def check_push_receipts():
+    """Check delivery of recent push notifications and remove devices that are gone."""
+    from app.services import push_service
+
+    if not current_app.config["EXPO_ACCESS_TOKEN"]:
+        click.echo("Push notifications are off (EXPO_ACCESS_TOKEN is not set).")
+        return
+
+    stats = push_service.check_receipts()
+    click.echo(
+        f"Checked {stats['checked']} receipts: {stats['errors']} errors, "
+        f"{stats['devices_removed']} devices removed."
+    )
 
 
 @click.group()

@@ -2,6 +2,20 @@
 
 Stay up on what's happening with Meutch. Improvements are constantly pushed to the main instance at https://meutch.com - this lets you know what changed since the last time you logged in.
 
+# 2027
+
+## January 2027
+
+### Features
+
+**Major**:
+- Backend code to enable the work-in-progress mobile app to send push notifications. ([#665](https://github.com/sfirke/meutch/pull/665)).
+
+### API Development
+- Added `PUT` and `DELETE /api/v1/me/push-device` to turn push notifications on or off for a login session, and `push_replaces_email` in `/api/v1/me/settings` ([#665](https://github.com/sfirke/meutch/pull/665)).
+
+# 2026
+
 ## December 2026
 
 ### Features
@@ -15,6 +29,7 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 - The digest email is easier to skim. Each section heading says what happened ("Giveaways posted", "Requests found") and each line is just the item and who posted it. Items without a photo no longer show the placeholder patch. Your own giveaways, requests and loans now appear too, marked "you", so you can see your post went out ([#625](https://github.com/sfirke/meutch/pull/625)).
 
 ### Bug fixes
+- Resetting your password now signs you out of the mobile app on every phone, so a lost phone doesn't stay signed in ([#666](https://github.com/sfirke/meutch/pull/666)).
 - In the mobile app, messages and loan requests no longer say "just now" for hours after they were sent. The API now includes the timezone with every time it sends ([#658](https://github.com/sfirke/meutch/pull/658)).
 - A message sent with a request to join a circle is no longer refused as too long when it has line breaks and is just within the 500-character limit ([#656](https://github.com/sfirke/meutch/pull/656)).
 - If saving a change failed partway, a circle, profile photo or item could be left pointing at an image that had already been deleted. This could happen when a circle was deleted after its last member left, when a circle's or profile's image was changed or removed, or when an account was deleted. Old images are now only removed once the change is saved. A new image that fails to upload no longer wipes out the old one. The "your account was deleted" email is now only sent once the deletion is saved ([#639](https://github.com/sfirke/meutch/pull/639)).

@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app import db
 from app.models import User
-from app.services import location_service
+from app.services import api_token_service, location_service
 from app.services.exceptions import ConflictError
 from app.utils import activity_events
 from app.utils.activity_log import log_event
@@ -401,6 +401,10 @@ def reset_password(token, new_password):
         # it so the flash/API message telling the user to reset their password
         # is actually true.
         _clear_lockout_state(user)
+        # The reset may be because a phone was lost, so sign the app out everywhere.
+        api_token_service.revoke_all_token_families(
+            user, reason=api_token_service.REVOKE_REASON_PASSWORD_RESET
+        )
         db.session.commit()
         log_event(activity_events.AUTH_PASSWORD_RESET_COMPLETED, actor=user, subject=user)
         return AuthWorkflowResult(status=PASSWORD_RESET_STATUS_SUCCESS, user=user)
