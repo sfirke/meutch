@@ -45,7 +45,9 @@
                 {% endif %}
                 <div class="conversation-context-tags">
                     {% if is_item_owner %}{{ item_tag("mine") }}{% endif %}
-                    {% if not active_loan %}{{ item_status_tag(conversation_item, on_photo=false) }}{% endif %}
+                    {# An item kept after its owner left is unavailable, but not out on loan. #}
+                    {% set is_retired = conversation_item.owner.is_deleted and conversation_item.claim_status not in ["pending_pickup", "claimed"] %}
+                    {% if not active_loan and not is_retired %}{{ item_status_tag(conversation_item, on_photo=false) }}{% endif %}
                     {% if not active_loan and conversation_item.current_loan and conversation_item.current_loan.borrower == current_user %}
                         <span class="small text-muted">You are currently borrowing this item</span>
                     {% endif %}

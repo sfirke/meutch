@@ -1,21 +1,36 @@
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from unittest.mock import patch
 
 import pytest
 
 from app import db
-from app.models import ApiTokenFamily, Item, LoanRequest, Message, User, circle_members
+from app.models import (
+    ApiTokenFamily,
+    GiveawayInterest,
+    Item,
+    LoanRequest,
+    Message,
+    User,
+    circle_members,
+)
 from app.services import account_service, api_token_service
+from app.utils.item_visibility import build_item_access_state
 from conftest import TEST_PASSWORD
 from tests.factories import (
     CircleFactory,
     ConversationFactory,
     GiveawayInterestFactory,
     ItemFactory,
+    ItemImageFactory,
     LoanRequestFactory,
     MessageFactory,
     UserFactory,
 )
+
+
+def _delete_account(user):
+    with patch("app.services.account_service.send_account_deletion_email"):
+        account_service.delete_user_account(user)
 
 
 class TestAccountService:
@@ -51,29 +66,109 @@ class TestAccountService:
             assert user.email.startswith("deleted_")
             mock_email.assert_called_once()
 
-    def test_delete_user_account_removes_items_with_loan_messages_or_interest(self, app):
+    @pytest.mark.parametrize("status", ["approved", "completed"])
+    def test_delete_user_account_keeps_loan_history(self, app, status):
+        """Past-due approved loans are still out, and returned ones are the borrower's history."""
+        with app.app_context():
+            user = UserFactory()
+            item = ItemFactory(owner=user, is_giveaway=False)
+            loan = LoanRequestFactory(
+                item=item,
+                borrower=UserFactory(),
+                status=status,
+                start_date=date.today() - timedelta(days=10),
+                end_date=date.today() - timedelta(days=1),
+            )
+            image = ItemImageFactory(item=item)
+            db.session.commit()
+
+            _delete_account(user)
+
+            db.session.refresh(item)
+            assert item.available is False
+            assert item.images == [image]
+            assert db.session.get(LoanRequest, loan.id).status == status
+
+    @pytest.mark.parametrize("claim_status", ["pending_pickup", "claimed"])
+    def test_delete_user_account_keeps_giveaway_handoffs(self, app, claim_status):
+        with app.app_context():
+            user = UserFactory()
+            recipient = UserFactory()
+            giveaway = ItemFactory(
+                owner=user,
+                is_giveaway=True,
+                giveaway_visibility="public",
+                claim_status=claim_status,
+                claimed_by=recipient,
+                claimed_at=datetime.now(UTC) if claim_status == "claimed" else None,
+            )
+            interest = GiveawayInterestFactory(item=giveaway, user=recipient, status="selected")
+            db.session.commit()
+
+            _delete_account(user)
+
+            db.session.refresh(giveaway)
+            assert giveaway.claim_status == claim_status
+            assert giveaway.claimed_by_id == recipient.id
+            assert db.session.get(GiveawayInterest, interest.id).status == "selected"
+            assert build_item_access_state(giveaway, recipient)["can_view"] is True
+
+    def test_delete_user_account_keeps_messages_and_denies_pending_request(self, app):
         with app.app_context():
             user = UserFactory()
             borrower = UserFactory()
-            loan_item = ItemFactory(owner=user, is_giveaway=False)
-            loan = LoanRequestFactory(item=loan_item, borrower=borrower, status="completed")
+            item = ItemFactory(owner=user, is_giveaway=False)
+            loan = LoanRequestFactory(item=item, borrower=borrower, status="pending")
             message = MessageFactory(
                 sender=borrower,
                 recipient=user,
-                conversation=ConversationFactory(context_type="item", context_id=loan_item.id),
+                conversation=ConversationFactory(context_type="item", context_id=item.id),
                 loan_request=loan,
             )
-            giveaway = ItemFactory(owner=user, is_giveaway=True, claim_status="unclaimed")
-            GiveawayInterestFactory(item=giveaway, user=borrower, status="active")
             db.session.commit()
-            user_id, message_id = user.id, message.id
 
-            with patch("app.services.account_service.send_account_deletion_email"):
-                account_service.delete_user_account(user)
+            _delete_account(user)
 
-            assert db.session.get(User, user_id).is_deleted is True
-            assert Item.query.filter_by(owner_id=user_id).count() == 0
-            assert db.session.get(Message, message_id) is None
+            db.session.refresh(loan)
+            assert loan.status == "denied"
+            assert db.session.get(Message, message.id).conversation.item == item
+
+    def test_delete_user_account_closes_public_giveaway_it_keeps(self, app):
+        with app.app_context():
+            user = UserFactory()
+            asker = UserFactory()
+            giveaway = ItemFactory(
+                owner=user,
+                is_giveaway=True,
+                giveaway_visibility="public",
+                claim_status="unclaimed",
+            )
+            GiveawayInterestFactory(item=giveaway, user=asker, status="active")
+            MessageFactory(
+                sender=asker,
+                recipient=user,
+                conversation=ConversationFactory(context_type="item", context_id=giveaway.id),
+            )
+            db.session.commit()
+
+            _delete_account(user)
+
+            db.session.refresh(giveaway)
+            assert build_item_access_state(giveaway, asker)["can_view"] is True
+            assert build_item_access_state(giveaway, UserFactory())["can_view"] is False
+
+    def test_delete_user_account_removes_items_no_one_else_needs(self, app):
+        with app.app_context():
+            user = UserFactory()
+            ItemFactory(owner=user, is_giveaway=False)
+            giveaway = ItemFactory(owner=user, is_giveaway=True, claim_status="unclaimed")
+            GiveawayInterestFactory(item=giveaway, user=UserFactory(), status="active")
+            db.session.commit()
+
+            _delete_account(user)
+
+            assert user.is_deleted is True
+            assert Item.query.filter_by(owner_id=user.id).count() == 0
 
     def test_delete_user_account_keeps_images_and_sends_no_email_when_commit_fails(self, app):
         with app.app_context():
