@@ -2,6 +2,7 @@ import logging
 import os
 import sys
 from datetime import UTC, datetime
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from flask import Flask, flash, redirect, render_template, request, url_for
@@ -130,6 +131,30 @@ def create_app(config_class=None):
         app.cli.add_command(impact)
     except ImportError as e:
         print(f"Warning: Could not import CLI commands: {e}")
+
+    @app.before_request
+    def redirect_www_to_server_name():
+        # Login cookies belong to a single hostname, so serving pages on both would give
+        # people two separate logins.
+        server_name = app.config["SERVER_NAME"]
+        if (
+            not server_name
+            or request.host != f"www.{server_name}"
+            or is_api_request_path(request.path)
+            # Only www can clear a login cookie that was set on www.
+            or request.endpoint == "auth.logout"
+        ):
+            return None
+
+        is_page_visit = request.method in ("GET", "HEAD")
+        if not is_page_visit and request.endpoint != "auth.login":
+            return None
+
+        url = urlsplit(request.url)._replace(
+            scheme=app.config["PREFERRED_URL_SCHEME"], netloc=server_name
+        )
+        # A login sent to www reloads the login page on the main host, without the password.
+        return redirect(url.geturl(), code=301 if is_page_visit else 303)
 
     # Define the user loader callback
     @login_manager.user_loader
