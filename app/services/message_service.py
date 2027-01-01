@@ -7,7 +7,7 @@ from flask import url_for
 
 from app import db
 from app.models import ConversationParticipant, Message
-from app.services import giveaway_service
+from app.services import giveaway_service, push_service
 from app.services.exceptions import AuthorizationError, InvalidActionError, ServiceError
 from app.utils.email import send_message_notification_email
 from app.utils.item_share import build_item_share_url, item_supports_share_links
@@ -230,7 +230,11 @@ def _commit_and_notify(message, error_prefix):
         raise
 
     try:
-        send_message_notification_email(message)
+        push_service.push_then_email(
+            message.recipient,
+            lambda: push_service.message_notification(message),
+            lambda: send_message_notification_email(message),
+        )
     except Exception as exc:  # pragma: no cover - behavior is unchanged if email sending fails
         logger.error("%s: %s", error_prefix, exc)
 
@@ -252,7 +256,7 @@ def create_message(
     recipient_id,
     body,
     *,
-    # `notify=False` lets callers suppress the message-notification email.
+    # `notify=False` lets callers suppress the message push notification and email.
     # Use this when a dedicated, context-specific email is already being sent
     # for the same event (e.g. circle join-request decisions already send a
     # separate approval/rejection email via send_circle_join_request_decision_email).

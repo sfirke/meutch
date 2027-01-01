@@ -92,9 +92,12 @@ def update_digest_settings(
     digest_include_loans,
     digest_giveaways_include_public,
     digest_requests_include_public,
+    push_replaces_email=None,
 ):
     if vacation_mode is not None:
         user.vacation_mode = vacation_mode
+    if push_replaces_email is not None:
+        user.push_replaces_email = push_replaces_email
 
     user.digest_frequency = digest_frequency
     user.digest_radius_miles = digest_radius_miles

@@ -2,8 +2,8 @@ import logging
 from datetime import UTC, datetime
 
 from app import db
-from app.models import Circle, CircleJoinRequest, circle_members
-from app.services import system_account
+from app.models import Circle, CircleJoinRequest, User, circle_members
+from app.services import push_service, system_account
 from app.services.exceptions import (
     AuthorizationError,
     ConflictError,
@@ -145,6 +145,14 @@ def _promote_earliest_member(circle_id, excluded_user_id):
     return next_admin_assoc.user_id
 
 
+def _circle_admins(circle):
+    return (
+        User.query.join(circle_members, User.id == circle_members.c.user_id)
+        .filter(circle_members.c.circle_id == circle.id, circle_members.c.is_admin.is_(True))
+        .all()
+    )
+
+
 def join_circle(circle, user, message_text=None):
     if user in circle.members:
         raise InformationalError("You are already a member of this circle.")
@@ -167,7 +175,15 @@ def join_circle(circle, user, message_text=None):
         db.session.commit()
 
         try:
-            send_circle_join_request_notification_email(join_request)
+            reached_by_push = {
+                admin.id
+                for admin in _circle_admins(circle)
+                if push_service.send_push(
+                    admin, lambda: push_service.join_request_notification(join_request)
+                )
+                and admin.push_replaces_email
+            }
+            send_circle_join_request_notification_email(join_request, skip_user_ids=reached_by_push)
         except Exception as exc:  # pragma: no cover - behavior is unchanged if email sending fails
             logger.error(
                 "Failed to send email notification for circle join request %s: %s",
@@ -223,10 +239,16 @@ def handle_join_request(circle, join_request, acting_user, action, message_text=
 
     join_request.decided_by_id = acting_user.id
     join_request.decided_at = datetime.now(UTC)
-    system_account.send_system_message(conversation, join_request.user_id, body, notify=False)
+    message = system_account.send_system_message(
+        conversation, join_request.user_id, body, notify=False
+    )
 
     try:
-        send_circle_join_request_decision_email(join_request)
+        push_service.push_then_email(
+            join_request.user,
+            lambda: push_service.join_decision_notification(join_request, message),
+            lambda: send_circle_join_request_decision_email(join_request),
+        )
     except Exception as exc:  # pragma: no cover - behavior is unchanged if email sending fails
         logger.error(
             "Failed to send email notification for circle join request decision %s: %s",
