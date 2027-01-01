@@ -363,7 +363,7 @@ class TestReceipts:
         assert "Push notifications are off" in result.output
 
 
-def test_settings_change_only_when_sent(client, app):
+def test_settings_update_requires_push_replaces_email(client, app):
     with app.app_context():
         user = UserFactory(email_confirmed=True)
         db.session.commit()
@@ -376,4 +376,5 @@ def test_settings_change_only_when_sent(client, app):
 
     del settings["push_replaces_email"]
     response = client.patch("/api/v1/me/settings", headers=headers, json=settings)
-    assert response.get_json()["settings"]["push_replaces_email"] is True
+    assert response.status_code == 422
+    assert "push_replaces_email" in response.get_json()["error"]["details"]

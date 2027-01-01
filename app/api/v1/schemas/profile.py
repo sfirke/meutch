@@ -138,8 +138,7 @@ class SettingsUpdateSchema(ApiSchema):
     digest_include_loans = ApiBoolean(required=True)
     digest_giveaways_include_public = ApiBoolean(required=True)
     digest_requests_include_public = ApiBoolean(required=True)
-    # Optional because app versions from before push notifications do not send it.
-    push_replaces_email = ApiBoolean()
+    push_replaces_email = ApiBoolean(required=True)
 
 
 class LocationUpdateSchema(LocationFieldsMixin, ApiSchema):
