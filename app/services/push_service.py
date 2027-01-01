@@ -47,7 +47,13 @@ def register_device(user, family_id, token, platform):
     PushDevice.query.filter(PushDevice.token == token, PushDevice.family_id != family_id).delete(
         synchronize_session=False
     )
-    values = {"user_id": user.id, "token": token, "platform": platform}
+    values = {
+        "user_id": user.id,
+        "token": token,
+        "platform": platform,
+        # Registering again shows the app is back, so older receipts no longer apply.
+        "created_at": db.func.now(),
+    }
     db.session.execute(
         insert(PushDevice)
         .values(family_id=family_id, **values)
@@ -137,14 +143,15 @@ def check_receipts(now=None):
     tickets = PushTicket.query.filter(PushTicket.created_at <= ready_cutoff).all()
     for start in range(0, len(tickets), MAX_RECEIPTS_PER_REQUEST):
         batch = {
-            ticket.id: ticket.token for ticket in tickets[start : start + MAX_RECEIPTS_PER_REQUEST]
+            ticket.id: (ticket.token, ticket.created_at)
+            for ticket in tickets[start : start + MAX_RECEIPTS_PER_REQUEST]
         }
         receipts = _post_to_expo(EXPO_RECEIPTS_URL, {"ids": list(batch)}, RECEIPTS_TIMEOUT_SECONDS)
         for ticket_id, receipt in receipts.items():
             stats["checked"] += 1
             if receipt["status"] == "error":
                 stats["errors"] += 1
-                stats["devices_removed"] += _handle_expo_error(receipt, batch[ticket_id])
+                stats["devices_removed"] += _handle_expo_error(receipt, *batch[ticket_id])
         PushTicket.query.filter(PushTicket.id.in_(list(receipts))).delete(synchronize_session=False)
         db.session.commit()
 
@@ -234,11 +241,17 @@ def _post_to_expo(url, payload, timeout):
     return response.json()["data"]
 
 
-def _handle_expo_error(result, token):
-    """Log a failed ticket or receipt. Returns how many devices it removed."""
+def _handle_expo_error(result, token, sent_at=None):
+    """Log a failed ticket or receipt. Returns how many devices it removed.
+
+    Receipts pass *sent_at*, so that one cannot remove a device registered since.
+    """
     error = (result.get("details") or {}).get("error")
     if error == DEVICE_NOT_REGISTERED:
-        return PushDevice.query.filter_by(token=token).delete(synchronize_session=False)
+        devices = PushDevice.query.filter_by(token=token)
+        if sent_at is not None:
+            devices = devices.filter(PushDevice.created_at <= sent_at)
+        return devices.delete(synchronize_session=False)
     # Expo's message text can include the device token, so log only the code.
     logger.error("Expo rejected a push notification: %s", error)
     return 0

@@ -315,6 +315,7 @@ class TestReceipts:
             add_device(UserFactory(), OTHER_TOKEN)
             now = datetime.now(UTC)
             old = (now - timedelta(minutes=20)).replace(tzinfo=None)
+            PushDevice.query.update({"created_at": old - timedelta(days=1)})
             db.session.add_all(
                 [
                     PushTicket(id="gone", token=TOKEN, created_at=old),
@@ -339,6 +340,23 @@ class TestReceipts:
             assert set(expo.call_args.kwargs["json"]["ids"]) == {"gone", "fine", "no-receipt-yet"}
             assert {t.id for t in PushTicket.query.all()} == {"no-receipt-yet", "recent"}
             assert PushDevice.query.one().token == OTHER_TOKEN
+
+    def test_old_receipt_keeps_a_device_registered_since(self, app, expo):
+        with app.app_context():
+            user = UserFactory()
+            family = add_device(user)
+            now = datetime.now(UTC)
+            sent_at = (now - timedelta(minutes=20)).replace(tzinfo=None)
+            PushDevice.query.update({"created_at": sent_at - timedelta(days=1)})
+            db.session.add(PushTicket(id="gone", token=TOKEN, created_at=sent_at))
+            push_service.register_device(user, family.id, TOKEN, "android")
+            expo.side_effect = None
+            expo.return_value = expo_response(
+                {"gone": {"status": "error", "details": {"error": "DeviceNotRegistered"}}}
+            )
+
+            assert push_service.check_receipts(now)["devices_removed"] == 0
+            assert PushDevice.query.one().token == TOKEN
 
     def test_command_does_nothing_when_push_is_off(self, app):
         result = app.test_cli_runner().invoke(args=["push", "check-receipts"])
