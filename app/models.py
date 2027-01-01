@@ -77,6 +77,10 @@ class User(UserMixin, db.Model):
     digest_giveaways_include_public = db.Column(db.Boolean, default=True, nullable=False)
     digest_requests_include_public = db.Column(db.Boolean, default=True, nullable=False)
     digest_last_sent_at = db.Column(db.DateTime, nullable=True)
+    # Skip notification emails whenever the same news was sent as a push notification.
+    push_replaces_email = db.Column(
+        db.Boolean, default=False, server_default=db.false(), nullable=False
+    )
     failed_login_attempts = db.Column(db.Integer, default=0, nullable=False)
     lockout_count = db.Column(db.Integer, default=0, nullable=False)
     locked_until = db.Column(db.DateTime, nullable=True)
@@ -402,6 +406,41 @@ class ApiTokenBlocklist(db.Model):
 
     user = db.relationship("User", backref="api_revoked_tokens")
     family = db.relationship("ApiTokenFamily", backref="revoked_tokens")
+
+
+class PushDevice(db.Model):
+    """Where to send push notifications for one app login session."""
+
+    __tablename__ = "push_device"
+    PLATFORM_CHOICES = ["ios", "android"]
+
+    id = db.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = db.Column(
+        UUID(as_uuid=True),
+        db.ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    # Tied to the session so that ending it, however that happens, ends its notifications.
+    family_id = db.Column(
+        UUID(as_uuid=True),
+        db.ForeignKey("api_token_family.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+    token = db.Column(db.String(255), nullable=False, unique=True)
+    platform = db.Column(db.String(10), nullable=False)
+    created_at = db.Column(db.DateTime, server_default=func.now(), nullable=False)
+
+
+class PushTicket(db.Model):
+    """A sent push notification whose delivery receipt has not been checked yet."""
+
+    __tablename__ = "push_ticket"
+
+    id = db.Column(db.String(64), primary_key=True)
+    token = db.Column(db.String(255), nullable=False)
+    created_at = db.Column(db.DateTime, server_default=func.now(), nullable=False, index=True)
 
 
 class Item(db.Model):

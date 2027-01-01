@@ -89,7 +89,7 @@ def get_current_user_settings():
 @jwt_required()
 @mutation_limit()
 def update_current_user_settings():
-    """Update the authenticated user's digest and vacation settings."""
+    """Update the authenticated user's digest, notification and vacation settings."""
     data = load_request_data(SETTINGS_UPDATE_REQUEST_SCHEMA)
     profile_service.update_digest_settings(
         current_user,
@@ -102,6 +102,7 @@ def update_current_user_settings():
         digest_include_loans=data["digest_include_loans"],
         digest_giveaways_include_public=data["digest_giveaways_include_public"],
         digest_requests_include_public=data["digest_requests_include_public"],
+        push_replaces_email=data.get("push_replaces_email"),
     )
     return CURRENT_USER_SETTINGS_RESPONSE_SCHEMA.dump({"settings": current_user})
 

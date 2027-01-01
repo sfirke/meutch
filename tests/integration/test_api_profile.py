@@ -80,6 +80,7 @@ class TestApiProfile:
                 "digest_include_loans": True,
                 "digest_giveaways_include_public": False,
                 "digest_requests_include_public": True,
+                "push_replaces_email": False,
             }
         }
 
@@ -313,6 +314,7 @@ class TestApiProfile:
                 "digest_include_loans": True,
                 "digest_giveaways_include_public": False,
                 "digest_requests_include_public": True,
+                "push_replaces_email": False,
             }
         }
 
