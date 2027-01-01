@@ -8,6 +8,7 @@ DEFAULT_COLLECTION_PER_PAGE = 12
 DEFAULT_FEED_PER_PAGE = 20
 MAX_COLLECTION_PER_PAGE = 50
 FEED_TYPE_CHOICES = ["requests", "giveaways", "circle_joins", "loans"]
+ITEM_TYPE_CHOICES = ["loans", "giveaways", "both"]
 MY_ITEMS_KIND_CHOICES = ["lending", "active_giveaways", "past_giveaways"]
 FEED_DISTANCE_CHOICES = [5, 10, 20, 25, 50]
 # Same choices as the website's circle search, so the filter is no finer than it.
@@ -68,11 +69,20 @@ class ItemListQuerySchema(PaginationQuerySchema):
     circles = fields.List(fields.UUID(), load_default=list)
     item_type = fields.String(
         load_default="both",
-        validate=validate.OneOf(["loans", "giveaways", "both"]),
+        validate=validate.OneOf(ITEM_TYPE_CHOICES),
     )
     sort = fields.String(
         load_default="date",
         validate=validate.OneOf(["date", "distance"]),
+    )
+
+
+class BrowseItemsQuerySchema(PaginationQuerySchema):
+    """Query parameters for listing the items in one category or with one tag."""
+
+    item_type = fields.String(
+        load_default="both",
+        validate=validate.OneOf(ITEM_TYPE_CHOICES),
     )
 
 
