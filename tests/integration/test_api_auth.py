@@ -9,6 +9,7 @@ from app import db
 from app.models import ApiTokenFamily, User
 from app.services import api_token_service
 from app.services.auth_service import AGE_CONFIRM_REQUIRED_MESSAGE
+from conftest import TEST_PASSWORD
 from tests.factories import UserFactory
 
 
@@ -341,6 +342,29 @@ class TestApiAuth:
         )
 
         assert login_response.status_code == 200
+
+    def test_reset_password_signs_out_existing_sessions(self, client, app):
+        with app.app_context():
+            user = UserFactory(email_confirmed=True)
+            token = user.generate_password_reset_token()
+            db.session.commit()
+            user_email = user.email
+
+        session = client.post(
+            "/api/v1/auth/login",
+            json={"email": user_email, "password": TEST_PASSWORD},
+        ).get_json()
+        access = {"Authorization": f"Bearer {session['access_token']}"}
+        refresh = {"Authorization": f"Bearer {session['refresh_token']}"}
+        assert client.get("/api/v1/me/profile", headers=access).status_code == 200
+
+        client.post(
+            "/api/v1/auth/reset-password",
+            json={"token": token, "password": "updatedpassword123"},
+        )
+
+        assert client.get("/api/v1/me/profile", headers=access).status_code == 401
+        assert client.post("/api/v1/auth/refresh", headers=refresh).status_code == 401
 
     def test_reset_password_rejects_invalid_token(self, client):
         response = client.post(
