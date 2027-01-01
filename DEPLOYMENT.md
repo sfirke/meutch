@@ -267,7 +267,7 @@ EXPO_ACCESS_TOKEN=<your-expo-access-token>
 ```
 
 - Turn on enhanced push security for the Expo project, so that notifications can't be sent without the token.
-- Staging runs on a copy of production, including members' devices, so there push stays off unless `EMAIL_ALLOWLIST` is also set. Scheduled jobs don't run `startup-staging.sh`, so set `FLASK_ENV=staging` and `EMAIL_ALLOWLIST` on each staging job too. Without them, these limits don't apply to the job.
+- Staging runs on a copy of production, including members' devices, so there push stays off unless `EMAIL_ALLOWLIST` is also set. Set `FLASK_ENV=staging` and `EMAIL_ALLOWLIST` at the app level so scheduled jobs get them too; jobs don't run `startup-staging.sh`.
 - Schedule `flask push check-receipts` hourly, with `DATABASE_URL`, `SECRET_KEY`, `JWT_SECRET_KEY` and `EXPO_ACCESS_TOKEN`. It removes devices that no longer have the app.
 
 ## Loan Reminder + Digest Job
