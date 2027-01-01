@@ -335,10 +335,6 @@ jobs:
         scope: RUN_TIME
       - key: EXPO_ACCESS_TOKEN  # only if push notifications are on
         scope: RUN_TIME
-      - key: FLASK_ENV  # "staging" on staging, otherwise "production"
-        scope: RUN_TIME
-      - key: EMAIL_ALLOWLIST  # staging only
-        scope: RUN_TIME
       - key: SERVER_NAME
         scope: RUN_TIME
       - key: TZ
