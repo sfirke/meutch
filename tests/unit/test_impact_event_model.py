@@ -85,10 +85,10 @@ class TestImpactEventSurvivesDeletion:
             loan_event, giveaway_event, borrowed_event = (
                 db.session.get(ImpactEvent, event_id) for event_id in event_ids
             )
-            assert db.session.get(Item, item.id) is None
-            assert loan_event.item_id is None
-            assert loan_event.loan_request_id is None
-            assert giveaway_event.item_id is None
+            # The completed loan keeps the item, so the links stay too.
+            assert loan_event.item_id == item.id
+            assert loan_event.loan_request_id is not None
+            assert giveaway_event.item_id == item.id
             assert loan_event.beneficiary_id == borrower.id
             assert loan_event.provider_id == lender.id
             assert giveaway_event.provider_id == lender.id

@@ -1,20 +1,19 @@
 import logging
 import secrets
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 
-from sqlalchemy import and_, select
+from sqlalchemy import and_
 
 from app import db
 from app.models import (
     CircleJoinRequest,
     Conversation,
-    ConversationParticipant,
     Feedback,
     LoanRequest,
-    Message,
     circle_members,
 )
 from app.services import api_token_service
+from app.services.item_service import get_item_delete_blocker, remove_item_records
 from app.utils.email import send_account_deletion_email
 from app.utils.storage import delete_file
 
@@ -75,39 +74,13 @@ def delete_user_account(user):
 
     image_urls = []
     for item in user.items[:]:
-        has_active_loans = (
-            LoanRequest.query.filter_by(item_id=item.id, status="approved")
-            .filter(LoanRequest.end_date >= date.today())
-            .first()
-            is not None
-        )
-
-        if has_active_loans:
+        if _others_need_item(item):
             item.available = False
+            if item.is_giveaway:
+                # Public giveaways are open to everyone, even with no owner to ask.
+                item.giveaway_visibility = "default"
         else:
-            image_urls.extend(image.url for image in item.images)
-
-            LoanRequest.query.filter_by(item_id=item.id).delete()
-            # Delete messages via conversation lookup
-            conv_ids = (
-                db.session.query(Conversation.id)
-                .filter(
-                    Conversation.context_type == "item",
-                    Conversation.context_id == item.id,
-                )
-                .subquery()
-            )
-            Message.query.filter(Message.conversation_id.in_(select(conv_ids))).delete(
-                synchronize_session=False
-            )
-            ConversationParticipant.query.filter(
-                ConversationParticipant.conversation_id.in_(select(conv_ids))
-            ).delete(synchronize_session=False)
-            Conversation.query.filter(
-                Conversation.context_type == "item",
-                Conversation.context_id == item.id,
-            ).delete(synchronize_session=False)
-            db.session.delete(item)
+            image_urls.extend(remove_item_records(item))
 
     if user.profile_image_url:
         image_urls.append(user.profile_image_url)
@@ -124,6 +97,16 @@ def delete_user_account(user):
         send_account_deletion_email(user_email, user_first_name)
     except Exception as exc:  # pragma: no cover - email failure must not block deletion
         logger.error("Failed to send deletion confirmation email: %s", exc)
+
+
+def _others_need_item(item):
+    """Whether deleting the item would erase another member's loan, handoff or messages."""
+    blocker_type, _ = get_item_delete_blocker(item)
+    return (
+        blocker_type is not None
+        or LoanRequest.query.filter_by(item_id=item.id, status="completed").first() is not None
+        or Conversation.query.filter_by(context_type="item", context_id=item.id).first() is not None
+    )
 
 
 def _revoke_account_access(user):

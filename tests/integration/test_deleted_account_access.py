@@ -8,7 +8,13 @@ from app import db
 from app.models import ApiTokenFamily, User
 from app.services import account_service
 from conftest import TEST_PASSWORD, login_user
-from tests.factories import UserFactory
+from tests.factories import (
+    ConversationFactory,
+    ItemFactory,
+    LoanRequestFactory,
+    MessageFactory,
+    UserFactory,
+)
 
 from .api_test_helpers import auth_headers
 
@@ -191,3 +197,28 @@ class TestDeletedAccountApi:
 
         assert deleted_response.status_code == unknown_response.status_code == 401
         assert deleted_response.get_json() == unknown_response.get_json()
+
+
+def test_borrower_can_still_read_a_returned_loans_thread(app, client):
+    with app.app_context():
+        owner = UserFactory()
+        borrower = UserFactory()
+        item = ItemFactory(owner=owner, is_giveaway=False)
+        conversation = ConversationFactory(context_type="item", context_id=item.id)
+        MessageFactory(
+            sender=borrower,
+            recipient=owner,
+            conversation=conversation,
+            body="Thanks for the ladder",
+            loan_request=LoanRequestFactory(item=item, borrower=borrower, status="completed"),
+        )
+        db.session.commit()
+        owner_id, borrower_email, conversation_id = owner.id, borrower.email, conversation.id
+
+    _delete_with_service(app, owner_id)
+    login_user(client, borrower_email)
+    response = client.get(f"/conversation/{conversation_id}")
+
+    assert response.status_code == 200
+    assert b"Thanks for the ladder" in response.data
+    assert b"Out on loan" not in response.data
