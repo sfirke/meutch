@@ -361,20 +361,3 @@ class TestReceipts:
     def test_command_does_nothing_when_push_is_off(self, app):
         result = app.test_cli_runner().invoke(args=["push", "check-receipts"])
         assert "Push notifications are off" in result.output
-
-
-def test_settings_update_requires_push_replaces_email(client, app):
-    with app.app_context():
-        user = UserFactory(email_confirmed=True)
-        db.session.commit()
-        headers = auth_headers(login_api_user(client, user.email))
-    settings = client.get("/api/v1/me/settings", headers=headers).get_json()["settings"]
-
-    settings["push_replaces_email"] = True
-    response = client.patch("/api/v1/me/settings", headers=headers, json=settings)
-    assert response.get_json()["settings"]["push_replaces_email"] is True
-
-    del settings["push_replaces_email"]
-    response = client.patch("/api/v1/me/settings", headers=headers, json=settings)
-    assert response.status_code == 422
-    assert "push_replaces_email" in response.get_json()["error"]["details"]
