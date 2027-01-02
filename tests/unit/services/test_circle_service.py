@@ -4,7 +4,14 @@ from unittest.mock import patch
 import pytest
 
 from app import db
-from app.models import Circle, CircleJoinRequest, Conversation, Message, circle_members
+from app.models import (
+    ActivityLog,
+    Circle,
+    CircleJoinRequest,
+    Conversation,
+    Message,
+    circle_members,
+)
 from app.services import circle_service
 from app.services.exceptions import (
     AuthorizationError,
@@ -12,6 +19,7 @@ from app.services.exceptions import (
     InformationalError,
     InvalidActionError,
 )
+from app.utils import activity_events
 from tests.factories import CircleFactory, UserFactory
 
 
@@ -503,3 +511,48 @@ class TestCircleService:
 
             with pytest.raises(InvalidActionError, match="leave circle button"):
                 circle_service.remove_member(circle, admin, admin)
+
+
+class TestSiteAdminEdits:
+    @staticmethod
+    def _rename(circle, user):
+        circle_service.update_circle(
+            circle, user, name="Better name", description="", circle_type=circle.circle_type
+        )
+
+    @staticmethod
+    def _edit_events():
+        return ActivityLog.query.filter_by(
+            event_type=activity_events.CIRCLE_EDITED_BY_MODERATOR
+        ).all()
+
+    def test_site_admin_outside_the_circle_can_edit_it(self, db_session):
+        site_admin, circle = UserFactory(is_admin=True), CircleFactory(name="Rude name")
+        db.session.commit()
+
+        self._rename(circle, site_admin)
+
+        assert circle.name == "Better name"
+        (event,) = self._edit_events()
+        assert event.target_id == circle.id
+        assert event.context == {"old_name": "Rude name"}
+
+    @pytest.mark.parametrize("is_site_admin", [False, True])
+    def test_circle_admins_own_edit_is_not_logged(self, db_session, is_site_admin):
+        user = UserFactory(is_admin=is_site_admin)
+        db.session.commit()
+        circle = circle_service.create_circle(
+            user, name="Mine", description="", circle_type="open"
+        )["circle"]
+
+        self._rename(circle, user)
+
+        assert circle.name == "Better name"
+        assert self._edit_events() == []
+
+    def test_ordinary_member_still_cannot_edit(self, db_session):
+        member, circle = UserFactory(), CircleFactory()
+        circle.members.append(member)
+        db.session.commit()
+        with pytest.raises(AuthorizationError):
+            self._rename(circle, member)

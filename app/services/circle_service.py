@@ -2,7 +2,7 @@ import logging
 from datetime import UTC, datetime
 
 from app import db
-from app.models import Circle, CircleJoinRequest, User, circle_members
+from app.models import ActivityLog, Circle, CircleJoinRequest, User, circle_members
 from app.services import push_service, system_account
 from app.services.exceptions import (
     AuthorizationError,
@@ -10,6 +10,8 @@ from app.services.exceptions import (
     InformationalError,
     InvalidActionError,
 )
+from app.utils import activity_events
+from app.utils.activity_log import log_event
 from app.utils.email import (
     send_circle_join_request_decision_email,
     send_circle_join_request_notification_email,
@@ -354,6 +356,11 @@ def update_regional_circle_settings(
     return circle
 
 
+def can_edit_circle(circle, user):
+    """Circle admins can edit their circle; site admins can edit any circle."""
+    return circle.is_admin(user) or user.can_moderate
+
+
 def update_circle(
     circle,
     acting_user,
@@ -372,8 +379,10 @@ def update_circle(
     zip_code=None,
     country=None,
 ):
-    if not circle.is_admin(acting_user):
+    if not can_edit_circle(circle, acting_user):
         raise AuthorizationError("Only circle admins can edit circle details.")
+    edited_by_moderator = not circle.is_admin(acting_user)
+    old_name = circle.name
 
     cleaned_name = name.strip()
     if _find_circle_by_name(cleaned_name, exclude_circle_id=circle.id):
@@ -416,6 +425,14 @@ def update_circle(
     db.session.commit()
     if old_image_url and circle.image_url != old_image_url:
         delete_file(old_image_url)
+    if edited_by_moderator:
+        log_event(
+            activity_events.CIRCLE_EDITED_BY_MODERATOR,
+            actor=acting_user,
+            target_type=ActivityLog.TARGET_TYPE_CIRCLE,
+            target_id=circle.id,
+            context={"old_name": old_name},
+        )
     return {
         "circle": circle,
         "geocoding_failed": geocoding_failed,

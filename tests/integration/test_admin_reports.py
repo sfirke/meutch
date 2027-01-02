@@ -161,3 +161,12 @@ def test_removal_is_offered_only_while_there_is_a_post_to_remove(client, admin):
     assert "remove-post" not in _page(client, f"/admin/reports/{about_person.id}")
     report_service.resolve_report(about_item, admin, Report.OUTCOME_NO_ACTION)
     assert "remove-post" not in _page(client, f"/admin/reports/{about_item.id}")
+
+
+def test_site_admin_can_open_the_edit_page_of_a_circle_they_are_not_in(client, admin):
+    circle = CircleFactory()
+    db.session.commit()
+    edit_path = f"/circles/{circle.id}/edit"
+
+    assert edit_path in _page(client, f"/circles/{circle.id}")
+    _page(client, edit_path)

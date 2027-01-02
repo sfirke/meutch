@@ -205,6 +205,7 @@ def view_circle(circle_id):
         "circles/circle_details.html",
         circle=circle,
         is_member=is_member,
+        can_edit=circle_service.can_edit_circle(circle, current_user),
         is_last_member=is_last_member,
         form=form,
         join_form=join_form,
@@ -411,7 +412,7 @@ def remove_member(circle_id, user_id):
 @login_required
 def edit_circle(circle_id):
     circle = db.get_or_404(Circle, circle_id)
-    if not circle.is_admin(current_user):
+    if not circle_service.can_edit_circle(circle, current_user):
         flash("Only circle admins can edit circle details.", "danger")
         return redirect(url_for("circles.view_circle", circle_id=circle.id))
 
