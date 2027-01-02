@@ -271,6 +271,16 @@ class Config:
     # ${_self.COMMIT_HASH}.
     GIT_COMMIT_SHA = os.environ.get("GIT_COMMIT_SHA")
 
+    # Let the mobile app open share links (app/main/views/app_links.py). The iOS value
+    # is "<Apple team ID>.com.meutch.app"; the Android one is a comma-separated list of
+    # signing certificate SHA-256 fingerprints. Neither is secret.
+    IOS_APP_ID = os.environ.get("IOS_APP_ID", "").strip()
+    ANDROID_CERT_FINGERPRINTS = [
+        fingerprint.strip()
+        for fingerprint in os.environ.get("ANDROID_CERT_FINGERPRINTS", "").split(",")
+        if fingerprint.strip()
+    ]
+
     API_V1_ENABLED = parse_bool_env(os.environ.get("API_V1_ENABLED"), True)
     API_V1_WRITE_ENABLED = parse_bool_env(os.environ.get("API_V1_WRITE_ENABLED"), True)
     API_V1_RATE_LIMITS_ENABLED = parse_bool_env(os.environ.get("API_V1_RATE_LIMITS_ENABLED"), True)

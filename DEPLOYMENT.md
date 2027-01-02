@@ -182,6 +182,20 @@ Set this to `2` if another proxy (Cloudflare, an nginx front end) is added ahead
 
 Before changing it, confirm the real hop count rather than guessing: log the raw `X-Forwarded-For` header on staging for a day and count the addresses.
 
+### Optional: Opening Share Links In The Mobile App
+
+```bash
+# Apple team ID, a dot, then the bundle ID.
+IOS_APP_ID=XXXXXXXXXX.com.meutch.app
+# SHA-256 fingerprints of the Android signing certificates, comma-separated.
+ANDROID_CERT_FINGERPRINTS=AA:BB:...
+```
+
+With these set, a phone that has the app opens `/share/...` links in it instead of the browser. The site serves them at `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`, which return 404 while unset. Neither value is secret.
+
+- `IOS_APP_ID`: in the mobile repo, `eas credentials` shows the Apple team ID.
+- `ANDROID_CERT_FINGERPRINTS`: use the app signing key's SHA-256 from Play Console's app signing page. Google re-signs Play installs, so the upload key shown by `eas credentials` won't match them. Add that one too only if you install builds directly from EAS.
+
 ### Optional: Deployed Commit
 
 ```bash
