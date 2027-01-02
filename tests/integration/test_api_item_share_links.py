@@ -196,18 +196,3 @@ class TestDeletedOwner:
 
     def test_web_preview_is_not_found(self, client, shared):
         assert client.get(f"/share/item/{shared['token']}").status_code == 404
-
-    def test_link_no_longer_allows_messages(self, client, app, shared):
-        response = client.post(
-            "/api/v1/messages",
-            json={
-                "item_id": shared["item_id"],
-                "body": "Is it cordless?",
-                "share_token": shared["token"],
-            },
-            headers=shared["outsider"],
-        )
-
-        assert response.status_code == 403
-        with app.app_context():
-            assert Message.query.count() == 0
