@@ -98,6 +98,7 @@ class LoanRequestCreateSchema(ApiSchema):
     start_date = fields.Date(required=True)
     end_date = fields.Date(required=True)
     message = fields.String(required=True, validate=validate.Length(min=10, max=1000))
+    share_token = fields.String(load_default=None, allow_none=True)
 
     @validates_schema
     def validate_dates(self, data, **kwargs):
