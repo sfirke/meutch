@@ -2,10 +2,26 @@
 
 Stay up on what's happening with Meutch. Improvements are constantly pushed to the main instance at https://meutch.com - this lets you know what changed since the last time you logged in.
 
+# 2027
+
+## January 2027
+
+### Features
+
+**Major**:
+- Backend code to enable the work-in-progress mobile app to send push notifications. ([#665](https://github.com/sfirke/meutch/pull/665)).
+
+### API Development
+- Added `PUT` and `DELETE /api/v1/me/push-device` to turn push notifications on or off for a login session, and `push_replaces_email` in `/api/v1/me/settings` ([#665](https://github.com/sfirke/meutch/pull/665)).
+
+# 2026
+
 ## December 2026
 
 ### Features
-**Minor**:
+
+**Minor:**
+
 - Circle admins can include a message when they reject a request to join, for example to suggest starting a circle closer to home. It's shown as coming from the circle's admins ([#655](https://github.com/sfirke/meutch/pull/655)).
 - When a circle admin approves or denies a request to join, the reply now comes from Meutch on behalf of the circle's admins, not from the admin who clicked. It's labeled as an automated message. The person asking no longer sees who decided, and the admin's inbox stays clear ([#654](https://github.com/sfirke/meutch/pull/654)).
 - The email telling you whether your request to join a circle was approved or denied now says so once, instead of repeating it in a status box. It also no longer ends with "Thank you for using Meutch!" ([#657](https://github.com/sfirke/meutch/pull/657)).
@@ -14,6 +30,7 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 - The digest email is easier to skim. Each section heading says what happened ("Giveaways posted", "Requests found") and each line is just the item and who posted it. Items without a photo no longer show the placeholder patch. Your own giveaways, requests and loans now appear too, marked "you", so you can see your post went out ([#625](https://github.com/sfirke/meutch/pull/625)).
 
 ### Bug fixes
+- Resetting your password now signs you out of the mobile app on every phone, so a lost phone doesn't stay signed in ([#666](https://github.com/sfirke/meutch/pull/666)).
 - In the mobile app, messages and loan requests no longer say "just now" for hours after they were sent. The API now includes the timezone with every time it sends ([#658](https://github.com/sfirke/meutch/pull/658)).
 - A message sent with a request to join a circle is no longer refused as too long when it has line breaks and is just within the 500-character limit ([#656](https://github.com/sfirke/meutch/pull/656)).
 - If saving a change failed partway, a circle, profile photo or item could be left pointing at an image that had already been deleted. This could happen when a circle was deleted after its last member left, when a circle's or profile's image was changed or removed, or when an account was deleted. Old images are now only removed once the change is saved. A new image that fails to upload no longer wipes out the old one. The "your account was deleted" email is now only sent once the deletion is saved ([#639](https://github.com/sfirke/meutch/pull/639)).

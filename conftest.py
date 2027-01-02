@@ -147,6 +147,7 @@ class TestConfig(Config):
         or "postgresql://test_user:test_password@localhost:5433/meutch_test"
     )
     SECRET_KEY = "test-secret-key"
+    EXPO_ACCESS_TOKEN = None
 
     # Pin the test client's host and scheme so tests don't depend on the SERVER_NAME in a
     # developer's .env (CI has none, which makes the host "localhost" with no port).
@@ -284,6 +285,7 @@ def clean_db(app):
             "activity_log",
             "announcement_dismissal",
             "announcement",
+            "push_ticket",
             "giveaway_interest",
             "messages",
             "loan_request",

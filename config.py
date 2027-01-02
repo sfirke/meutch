@@ -193,6 +193,9 @@ class Config:
     _email_allowlist_raw = os.environ.get("EMAIL_ALLOWLIST", "").strip()
     EMAIL_ALLOWLIST = parse_email_allowlist(_email_allowlist_raw)
 
+    # Push notifications to the mobile app, through Expo. Push is off when this is unset.
+    EXPO_ACCESS_TOKEN = os.environ.get("EXPO_ACCESS_TOKEN")
+
     # URL building configuration for url_for() outside request context (CLI, scheduled jobs)
     # SERVER_NAME should include the scheme (http:// or https://) and domain
     # Examples: https://meutch.com or http://localhost:5000
@@ -341,6 +344,7 @@ class TestingConfig(Config):
     WTF_CSRF_ENABLED = False  # Disable CSRF for testing
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     SECRET_KEY = "test-secret-key"
+    EXPO_ACCESS_TOKEN = None
     STORAGE_BACKEND = "local"  # Tests always use local storage
     # Keep host and scheme in sync with TestConfig in conftest.py, which is what pytest uses.
     SERVER_NAME = "localhost:5000"
@@ -370,6 +374,11 @@ DATABASE_POOL_OPTIONS = {
 
 class StagingConfig(Config):
     """Configuration for staging environment"""
+
+    # Staging runs on a copy of production, including members' devices, so push stays
+    # off unless an allowlist limits who can be reached.
+    if Config.EMAIL_ALLOWLIST is None:
+        EXPO_ACCESS_TOKEN = None
 
     DEBUG = False
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL")

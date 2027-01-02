@@ -8,6 +8,8 @@ HTML body, or in `linkify()` where URLs in the text should also become clickable
 is left alone.
 """
 
+from dataclasses import dataclass
+
 import requests
 from flask import current_app, url_for
 from markupsafe import escape
@@ -156,26 +158,18 @@ def _generated_prefix(body):
     return lowered
 
 
-def send_message_notification_email(message):
-    """Send email notification for new messages"""
-    from app import db
-    from app.models import User  # Import here to avoid circular imports
+@dataclass(frozen=True)
+class MessageNotificationDetails:
+    """What a message is about, in the words its notifications use."""
 
-    # Get the recipient user
-    recipient = db.session.get(User, message.recipient_id)
-    sender = db.session.get(User, message.sender_id)
+    context_label: str
+    context_type_label: str
+    subject: str
+    email_type: str
 
-    if not recipient or not sender:
-        current_app.logger.error(
-            f"User not found for message notification: recipient={message.recipient_id}, sender={message.sender_id}"
-        )
-        return False
 
-    # Generate the conversation URL
-    conversation_url = url_for(
-        "main.view_conversation", conversation_id=message.conversation_id, _external=True
-    )
-
+def describe_message_notification(message):
+    """Work out what a message is about, or return None if that no longer exists."""
     conversation = message.conversation
     context_label = None
     context_type_label = None  # User-facing label for email
@@ -185,7 +179,7 @@ def send_message_notification_email(message):
             current_app.logger.error(
                 f"Message {message.id} conversation {conversation.id}: item not found"
             )
-            return False
+            return None
         context_label = item.name
         context_type_label = f"Item: {item.name}"
     elif conversation.context_type == "request":
@@ -194,7 +188,7 @@ def send_message_notification_email(message):
             current_app.logger.error(
                 f"Message {message.id} conversation {conversation.id}: request not found"
             )
-            return False
+            return None
         context_label = f"request: {req.title}"
         context_type_label = f"Request: {req.title}"
     elif conversation.context_type == "circle":
@@ -203,14 +197,14 @@ def send_message_notification_email(message):
             current_app.logger.error(
                 f"Message {message.id} conversation {conversation.id}: circle not found"
             )
-            return False
+            return None
         context_label = f"circle: {circle.name}"
         context_type_label = f"Circle: {circle.name}"
     else:
         current_app.logger.error(
             f"Message {message.id} has unknown context_type '{conversation.context_type}'"
         )
-        return False
+        return None
 
     # Determine the subject and email content based on message type
     if message.is_loan_request_message:
@@ -269,6 +263,39 @@ def send_message_notification_email(message):
         subject = f"Meutch - New Message about {context_label}"
         email_type = "message"
 
+    return MessageNotificationDetails(
+        context_label=context_label,
+        context_type_label=context_type_label,
+        subject=subject,
+        email_type=email_type,
+    )
+
+
+def send_message_notification_email(message):
+    """Send email notification for new messages"""
+    from app import db
+    from app.models import User  # Import here to avoid circular imports
+
+    # Get the recipient user
+    recipient = db.session.get(User, message.recipient_id)
+    sender = db.session.get(User, message.sender_id)
+
+    if not recipient or not sender:
+        current_app.logger.error(
+            f"User not found for message notification: recipient={message.recipient_id}, sender={message.sender_id}"
+        )
+        return False
+
+    # Generate the conversation URL
+    conversation_url = url_for(
+        "main.view_conversation", conversation_id=message.conversation_id, _external=True
+    )
+
+    conversation = message.conversation
+    details = describe_message_notification(message)
+    if details is None:
+        return False
+
     can_reply_by_email = not message.is_loan_request_message and conversation.can_reply
     if can_reply_by_email:
         response_text = f"""Reply to this email directly, or view the conversation on Meutch:
@@ -292,9 +319,9 @@ def send_message_notification_email(message):
     text_content = f"""
 Hello {recipient.first_name},
 
-You have received a new {email_type} on Meutch from {sender.first_name} {sender.last_name}.
+You have received a new {details.email_type} on Meutch from {sender.first_name} {sender.last_name}.
 
-{context_type_label}
+{details.context_type_label}
 From: {sender.first_name} {sender.last_name}
 
 Message:
@@ -312,11 +339,11 @@ The Meutch Team
     html_content = f"""
     <html>
     <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-        <h2 style="color: #333;">You have a new {email_type} on Meutch</h2>
+        <h2 style="color: #333;">You have a new {details.email_type} on Meutch</h2>
 
         <div style="background-color: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
             <p><strong>From:</strong> {escape(sender.first_name)} {escape(sender.last_name)}</p>
-            <p>{escape(context_type_label)}</p>
+            <p>{escape(details.context_type_label)}</p>
         </div>
 
         <div style="background-color: white; padding: 20px; border-left: 4px solid #007bff; margin: 20px 0;">
@@ -344,15 +371,15 @@ The Meutch Team
 
     return send_email(
         recipient.email,
-        subject,
+        details.subject,
         text_content,
         html_content,
         reply_to=build_message_reply_address(message) if can_reply_by_email else None,
     )
 
 
-def send_circle_join_request_notification_email(join_request):
-    """Send email notification to circle admins when a user requests to join"""
+def send_circle_join_request_notification_email(join_request, skip_user_ids=frozenset()):
+    """Email circle admins when a user requests to join, except those in *skip_user_ids*"""
     from sqlalchemy import and_
 
     from app.models import User, circle_members  # Import here to avoid circular imports
@@ -388,6 +415,8 @@ def send_circle_join_request_notification_email(join_request):
 
     success_count = 0
     for admin in admin_users:
+        if admin.id in skip_user_ids:
+            continue
         # Link to the requesting user's profile for quick review context
         profile_url = url_for("main.user_profile", user_id=requesting_user.id, _external=True)
 

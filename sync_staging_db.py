@@ -121,7 +121,8 @@ def sync_staging_db():
         # not scope-limited to the environment that issued them.  Staging uses a different
         # JWT_SECRET_KEY, so these rows can never be used here, but leaving them would
         # create confusing noise and preserve production session metadata unnecessarily.
-        click.echo("🔑 Clearing production JWT sessions from staging...")
+        # push_device references api_token_family, so TRUNCATE has to name both.
+        click.echo("🔑 Clearing production JWT sessions and push devices from staging...")
         table_check_cmd = [
             "psql",
             staging_db_url,
@@ -131,7 +132,8 @@ def sync_staging_db():
             (
                 "SELECT tablename FROM pg_tables "
                 "WHERE schemaname = 'public' "
-                "AND tablename IN ('api_token_blocklist', 'api_token_family')"
+                "AND tablename IN "
+                "('api_token_blocklist', 'api_token_family', 'push_device', 'push_ticket')"
             ),
         ]
         table_check_result = subprocess.run(table_check_cmd, capture_output=True, text=True)
@@ -146,7 +148,12 @@ def sync_staging_db():
         }
         jwt_tables = [
             table_name
-            for table_name in ["api_token_blocklist", "api_token_family"]
+            for table_name in [
+                "api_token_blocklist",
+                "api_token_family",
+                "push_device",
+                "push_ticket",
+            ]
             if table_name in existing_tables
         ]
 
