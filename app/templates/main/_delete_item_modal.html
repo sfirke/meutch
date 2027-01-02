@@ -3,6 +3,7 @@
 {% set is_claimed_giveaway = item.is_giveaway and item.claim_status == 'claimed' %}
 {% set active_loan = item.current_loan %}
 {% set is_on_loan = active_loan is not none %}
+{% set is_unclaimed_giveaway = item.is_giveaway and item.claim_status in [None, 'unclaimed'] %}
 {% set message_count = item.messages|length %}
 {% set is_blocked_delete = is_pending_handoff or is_claimed_giveaway or is_on_loan %}
 {% if is_pending_handoff %}
@@ -15,9 +16,17 @@
     {% set title = "Delete " ~ item.name ~ "?" %}
 {% endif %}
 
-{% call(part) confirm_dialog(delete_modal_id, title,
-        action=none if is_blocked_delete else url_for('main.delete_item', item_id=item.id),
-        form=item_delete_form, confirm_label="Delete item", confirm_class="btn-danger") %}
+{% if is_blocked_delete %}
+    {% set confirm_action = none %}
+{% elif is_unclaimed_giveaway %}
+    {% set confirm_action = url_for('main.mark_given_away', item_id=item.id) %}
+{% else %}
+    {% set confirm_action = url_for('main.delete_item', item_id=item.id) %}
+{% endif %}
+
+{% call(part) confirm_dialog(delete_modal_id, title, action=confirm_action, form=item_delete_form,
+        confirm_label="Mark as rehomed" if is_unclaimed_giveaway else "Delete item",
+        confirm_class="btn-primary" if is_unclaimed_giveaway else "btn-danger") %}
     {% if part == "body" %}
         {% if is_pending_handoff %}
             <p><strong>{{ item.claimed_by_name }}</strong> is still coordinating pickup for this giveaway.
@@ -28,6 +37,11 @@
         {% elif is_on_loan %}
             <p><strong>{{ active_loan.borrower_name }}</strong> still has this item on loan.
             Mark the item returned or cancel the loan before deleting it.</p>
+        {% elif is_unclaimed_giveaway %}
+            <p>If you gave <strong>{{ item.name }}</strong> away, mark it as rehomed instead. That keeps a record of what your community has shared.</p>
+            {% if message_count > 0 %}
+                <p>If it went to someone who messaged you here, open your conversation with them and use "Give item to this user" instead. "Mark as rehomed" doesn't record who got it.</p>
+            {% endif %}
         {% else %}
             <p>This will permanently delete <strong>{{ item.name }}</strong>.</p>
         {% endif %}
@@ -39,8 +53,13 @@
         {% endif %}
 
         {% if not is_blocked_delete %}
-            <p class="text-muted small">This can't be undone.</p>
+            <p class="text-muted small">{{ "Neither choice can be undone." if is_unclaimed_giveaway else "This can't be undone." }}</p>
         {% endif %}
+    {% elif is_unclaimed_giveaway and not is_blocked_delete %}
+        <form action="{{ url_for('main.delete_item', item_id=item.id) }}" method="post">
+            {{ item_delete_form.hidden_tag() }}
+            <button type="submit" class="btn btn-outline-danger">Delete item</button>
+        </form>
     {% elif is_pending_handoff %}
         <form action="{{ url_for('main.confirm_handoff', item_id=item.id) }}" method="post">
             {{ item_confirm_handoff_form.hidden_tag() }}

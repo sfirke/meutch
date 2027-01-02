@@ -6,7 +6,19 @@ from datetime import UTC, datetime, timedelta
 from app import db
 from app.models import Item
 from conftest import login_user
-from tests.factories import CategoryFactory, ItemFactory, UserFactory
+from tests.factories import (
+    CategoryFactory,
+    ConversationFactory,
+    ItemFactory,
+    MessageFactory,
+    UserFactory,
+)
+
+
+def _delete_modal(response, item):
+    """Return the text of the item's delete dialog."""
+    page = response.data.decode("utf-8")
+    return page.split(f'id="deleteItemModal-{item.id}"')[1].split('<div class="modal fade"')[0]
 
 
 class TestProfileGiveawaysSeparation:
@@ -134,6 +146,53 @@ class TestProfileGiveawaysSeparation:
             assert response.status_code == 200
             assert b"This giveaway is still pending pickup" in response.data
             assert b"Mark handoff complete" in response.data
+
+    def test_delete_modal_nudges_unclaimed_giveaway_to_rehomed(self, client, app, auth_user):
+        """Deleting an unclaimed giveaway should offer marking it rehomed, from the card and item page."""
+        with app.app_context():
+            user = auth_user()
+            item = ItemFactory(owner=user, is_giveaway=True, claim_status="unclaimed")
+            db.session.commit()
+
+            login_user(client, user.email)
+            for path in ("/profile", f"/item/{item.id}"):
+                modal = _delete_modal(client.get(path), item)
+
+                assert "mark it as rehomed instead" in modal
+                assert f'action="/item/{item.id}/mark-given-away"' in modal
+                assert f'action="/item/{item.id}/delete"' in modal
+                assert "Give item to this user" not in modal
+
+    def test_delete_modal_points_to_conversation_when_giveaway_has_messages(
+        self, client, app, auth_user
+    ):
+        """If someone wrote in, the owner is reminded to give it to them so the record has a recipient."""
+        with app.app_context():
+            user = auth_user()
+            item = ItemFactory(owner=user, is_giveaway=True, claim_status="unclaimed")
+            MessageFactory(
+                recipient=user,
+                conversation=ConversationFactory(context_type="item", context_id=item.id),
+            )
+            db.session.commit()
+
+            login_user(client, user.email)
+            modal = _delete_modal(client.get("/profile"), item)
+
+            assert "Give item to this user" in modal
+            assert "permanently remove 1 message " in modal
+
+    def test_delete_modal_has_no_rehomed_nudge_for_loan_item(self, client, app, auth_user):
+        with app.app_context():
+            user = auth_user()
+            item = ItemFactory(owner=user, is_giveaway=False)
+            db.session.commit()
+
+            login_user(client, user.email)
+            modal = _delete_modal(client.get("/profile"), item)
+
+            assert "rehomed" not in modal
+            assert f'action="/item/{item.id}/delete"' in modal
 
     def test_profile_delete_modal_renders_after_card_markup(self, client, app, auth_user):
         """Profile item cards should render the delete modal outside the card so Bootstrap can own the backdrop."""

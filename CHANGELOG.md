@@ -11,6 +11,9 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 **Major**:
 - Backend code to enable the work-in-progress mobile app to send push notifications. ([#665](https://github.com/sfirke/meutch/pull/665)).
 
+**Minor**:
+- When you go to delete a giveaway that's still up for grabs, Meutch now suggests marking it as rehomed instead if you gave it away, with a button to do it right there. That keeps a record of what's been shared ([#664](https://github.com/sfirke/meutch/pull/664)).
+
 ### API Development
 - Added `PUT` and `DELETE /api/v1/me/push-device` to turn push notifications on or off for a login session, and `push_replaces_email` in `/api/v1/me/settings` ([#665](https://github.com/sfirke/meutch/pull/665)).
 
