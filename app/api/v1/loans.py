@@ -77,8 +77,8 @@ def _ensure_loan_participant(loan):
         raise AuthorizationError("You are not allowed to view this loan.")
 
 
-def _ensure_item_is_requestable(item):
-    access_state = build_item_access_state(item, current_user)
+def _ensure_item_is_requestable(item, share_token):
+    access_state = build_item_access_state(item, current_user, share_token=share_token)
     if not access_state["can_view"]:
         raise AuthorizationError("You are not allowed to request this item.")
 
@@ -150,8 +150,8 @@ def get_loan(loan_id):
 def create_loan_request(item_id):
     """Create a pending loan request for an item the user can access."""
     item = db.get_or_404(Item, item_id)
-    _ensure_item_is_requestable(item)
     data = load_request_data(LOAN_REQUEST_CREATE_SCHEMA)
+    _ensure_item_is_requestable(item, data["share_token"])
     message = loan_service.create_loan_request(
         item,
         current_user.id,

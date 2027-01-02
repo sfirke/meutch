@@ -13,6 +13,7 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 
 ### API Development
 - Added `PUT` and `DELETE /api/v1/me/push-device` to turn push notifications on or off for a login session, and `push_replaces_email` in `/api/v1/me/settings` ([#665](https://github.com/sfirke/meutch/pull/665)).
+- Added `POST /api/v1/items/<id>/share-link` and `GET /api/v1/items/shared` so the mobile app can make and open 30-day links to loan items. ([#660](https://github.com/sfirke/meutch/pull/660)).
 
 # 2026
 
