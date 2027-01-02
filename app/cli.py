@@ -1851,6 +1851,31 @@ def check_loan_reminders(force_digest, force_loan_reminders, today_override, dig
 
 
 @click.group()
+def maintenance():
+    """Scheduled cleanup commands."""
+    pass
+
+
+@maintenance.command("prune")
+@with_appcontext
+def prune():
+    """Delete activity log entries older than ACTIVITY_LOG_RETENTION_DAYS."""
+    from app.models import ActivityLog
+
+    retention_days = current_app.config["ACTIVITY_LOG_RETENTION_DAYS"]
+    if retention_days < 1:
+        raise click.ClickException("ACTIVITY_LOG_RETENTION_DAYS must be at least 1.")
+
+    # occurred_at is stored without a timezone.
+    cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=retention_days)
+    deleted = ActivityLog.query.filter(ActivityLog.occurred_at < cutoff).delete(
+        synchronize_session=False
+    )
+    db.session.commit()
+    click.echo(f"Deleted {deleted} activity log entries older than {retention_days} days.")
+
+
+@click.group()
 def push():
     """Push notification commands."""
     pass
