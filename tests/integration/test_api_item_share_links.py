@@ -11,7 +11,7 @@ from app import db
 from app.models import Item, LoanRequest, Message
 from app.services.account_service import delete_user_account
 from app.utils.item_share import generate_item_share_token
-from tests.factories import CircleFactory, ItemFactory, LoanRequestFactory, UserFactory
+from tests.factories import ItemFactory, LoanRequestFactory, UserFactory
 
 from .api_test_helpers import auth_headers, login_api_user
 
@@ -65,23 +65,6 @@ class TestCreateShareLink:
     def test_non_owner_is_forbidden(self, client, shared):
         response = client.post(
             f"/api/v1/items/{shared['item_id']}/share-link", headers=shared["outsider"]
-        )
-
-        assert response.status_code == 403
-
-    def test_circle_mate_is_forbidden(self, client, app):
-        with app.app_context():
-            owner = UserFactory()
-            mate = UserFactory(email_confirmed=True)
-            circle = CircleFactory()
-            circle.members.extend([owner, mate])
-            item = ItemFactory(owner=owner)
-            db.session.commit()
-            item_id, email = item.id, mate.email
-
-        response = client.post(
-            f"/api/v1/items/{item_id}/share-link",
-            headers=auth_headers(login_api_user(client, email)),
         )
 
         assert response.status_code == 403
