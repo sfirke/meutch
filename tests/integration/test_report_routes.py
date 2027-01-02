@@ -6,6 +6,7 @@ import pytest
 
 from app import db
 from app.models import Report
+from app.services import report_service
 from app.utils.item_share import generate_item_share_token
 from conftest import login_user
 from tests.factories import (
@@ -142,3 +143,29 @@ def test_reports_are_limited_per_member(client, app, members, monkeypatch):
     url = _url("user", members[1].id)
     assert client.post(url, data={"reason": "spam"}).status_code == 302
     assert client.post(url, data={"reason": "spam"}).status_code == 429
+
+
+def test_activity_page_hides_a_report_from_the_admin_it_is_about(client, db_session):
+    reporter = UserFactory(first_name="Rae", last_name="Porter")
+    reported_admin, other_admin = UserFactory(is_admin=True), UserFactory(is_admin=True)
+    circle = CircleFactory()
+    circle.members.extend([reporter, reported_admin])
+    db.session.commit()
+    report_service.create_report(reporter, Report.TARGET_USER, reported_admin, "spam")
+    emails = reported_admin.email, other_admin.email
+
+    login_user(client, emails[0])
+    assert b"Rae Porter" not in client.get("/admin/activity").data
+
+    client.get("/logout")
+    login_user(client, emails[1])
+    assert b"Rae Porter" in client.get("/admin/activity").data
+
+
+def test_no_report_link_on_a_deleted_profile(client, db_session):
+    admin, gone = UserFactory(is_admin=True), UserFactory(is_deleted=True)
+    db.session.commit()
+    login_user(client, admin.email)
+    response = client.get(f"/user/{gone.id}")
+    assert response.status_code == 200
+    assert b"/report/" not in response.data

@@ -25,6 +25,7 @@ from app.models import (
     ItemRequest,
     LoanRequest,
     Message,
+    Report,
     User,
     circle_members,
     utc_now_naive,
@@ -308,6 +309,14 @@ def activity():
         ActivityLog.query.options(
             joinedload(ActivityLog.actor),
             joinedload(ActivityLog.subject),
+        )
+        # An admin mustn't learn here that someone reported them.
+        .filter(
+            ~db.exists().where(
+                ActivityLog.target_type == ActivityLog.TARGET_TYPE_REPORT,
+                Report.id == ActivityLog.target_id,
+                Report.reported_user_id == current_user.id,
+            )
         )
         # The id tiebreak matters: a single sign-in writes several rows in the same
         # millisecond, and without it Postgres is free to return one of them on two
