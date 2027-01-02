@@ -14,9 +14,9 @@
 
 | PR | Branch | Tasks | Status |
 |---|---|---|---|
-| 1 | `feat/prune-activity-log` | 1 | Not started |
-| 2 | `feat/report-content` | 2 to 5 | Not started |
-| 3 | `feat/reports-page` | 6 to 8 | Not started |
+| 1 | `feat/prune-activity-log` | 1 | In review (#671) |
+| 2 | `feat/report-content` | 2 to 5 | In review (#672) |
+| 3 | `feat/reports-page` | 6 to 8 | In review (#673) |
 
 PR 1 and PR 2 branch off `main`. PR 3 branches off PR 2, and also needs PR 1 merged into it for Task 6.
 
@@ -71,7 +71,7 @@ Later plans, each written when its turn comes, because they build on names that 
 **Interfaces:**
 - Produces: click group `maintenance`, command `prune` in `app/cli.py`, run as `flask maintenance prune`. Task 6 extends it.
 
-- [ ] **Step 1: Write the failing tests.** Use `ActivityLogFactory(occurred_at=...)` and the `runner` fixture, in the style of `tests/unit/test_cli_api_maintenance.py`.
+- [x] **Step 1: Write the failing tests.** Use `ActivityLogFactory(occurred_at=...)` and the `runner` fixture, in the style of `tests/unit/test_cli_api_maintenance.py`.
 
 ```python
 def test_prune_deletes_only_entries_past_the_retention_window(app, runner):
@@ -85,11 +85,11 @@ def test_prune_refuses_a_retention_window_under_one_day(app, runner, monkeypatch
     assert ActivityLog.query.count() == 1
 ```
 
-- [ ] **Step 2:** Run `pytest tests/unit/test_cli_maintenance.py -v`. Expected: FAIL on import of `prune`.
-- [ ] **Step 3: Implement** `prune() -> None` with `@with_appcontext`. One `DELETE` where `occurred_at` is before naive UTC now minus the setting; echo the count. Raise `click.ClickException` when the setting is below 1, because 0 would empty the table. Register the group in `app/__init__.py`.
-- [ ] **Step 4:** Run the same command. Expected: 2 passed.
-- [ ] **Step 5:** In `DEPLOYMENT.md`, replace "Until it exists the Activity page shows a warning" with the command and a note to schedule it daily. Keep that the page warns when the oldest entry is more than ten days past the window.
-- [ ] **Step 6: Commit** `feat: add a command to delete old activity log entries`, then open the pull request.
+- [x] **Step 2:** Run `pytest tests/unit/test_cli_maintenance.py -v`. Expected: FAIL on import of `prune`.
+- [x] **Step 3: Implement** `prune() -> None` with `@with_appcontext`. One `DELETE` where `occurred_at` is before naive UTC now minus the setting; echo the count. Raise `click.ClickException` when the setting is below 1, because 0 would empty the table. Register the group in `app/__init__.py`.
+- [x] **Step 4:** Run the same command. Expected: 2 passed.
+- [x] **Step 5:** In `DEPLOYMENT.md`, replace "Until it exists the Activity page shows a warning" with the command and a note to schedule it daily. Keep that the page warns when the oldest entry is more than ten days past the window.
+- [x] **Step 6: Commit** `feat: add a command to delete old activity log entries`, then open the pull request.
 
 Sam schedules the command in production after merging.
 
@@ -128,7 +128,7 @@ Sam schedules the command in production after merging.
 - Unique partial index `uq_report_open_per_target` on `(reporter_id, target_type, target_id)` where `status = 'open'`, and an index on `(status, created_at)`.
 - `ReportFactory`: an open report of an item, reason `spam`, with `reported_user` set to the item's owner.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 def test_a_member_can_report_again_once_the_first_report_is_resolved(db_session):
@@ -139,10 +139,10 @@ def test_a_member_can_report_again_once_the_first_report_is_resolved(db_session)
         ReportFactory(reporter=first.reporter, target_id=first.target_id)
 ```
 
-- [ ] **Step 2:** Run `pytest tests/unit/test_report_model.py -v`. Expected: FAIL on import.
-- [ ] **Step 3:** Add the model, migration and factory.
-- [ ] **Step 4:** Run the test. Expected: 1 passed. Then run the migration up, down and up against a scratch database, and `flask db heads`. Expected: one head.
-- [ ] **Step 5: Commit** `feat: add a table for reports`.
+- [x] **Step 2:** Run `pytest tests/unit/test_report_model.py -v`. Expected: FAIL on import.
+- [x] **Step 3:** Add the model, migration and factory.
+- [x] **Step 4:** Run the test. Expected: 1 passed. Then run the migration up, down and up against a scratch database, and `flask db heads`. Expected: one head.
+- [x] **Step 5: Commit** `feat: add a table for reports`.
 
 ### Task 3: Creating reports
 
@@ -172,7 +172,7 @@ Snapshot keys, all read from the real objects:
 | user | `name`, `about_me`, `links` (URLs), `photos` |
 | message | `messages`: up to 5 before, the reported one, up to 5 after, oldest first, each `sender_id`, `sender_name`, `sent_at` (ISO), `body`, `reported` (bool) |
 
-- [ ] **Step 1: Write the failing tests.** Patch `app.utils.email.send_email` to capture email.
+- [x] **Step 1: Write the failing tests.** Patch `app.utils.email.send_email` to capture email.
 
 ```python
 @pytest.mark.parametrize("target_type", Report.TARGET_TYPES)
@@ -194,10 +194,10 @@ def test_report_is_saved_when_email_fails(...):                 # send_email rai
 def test_activity_entry_does_not_name_the_reported_person(...): # subject is None; target_type "report", target_id report.id
 ```
 
-- [ ] **Step 2:** Run `pytest tests/unit/services/test_report_service.py -v`. Expected: FAIL on import.
-- [ ] **Step 3: Implement.** Order: save and commit, then email inside a try that logs failures, then `log_event`. Conflict message: "You've already reported this. An admin will take a look." Email subject: `Meutch report: <reason label>`. Body: who reported, who or what was reported, reason, details and the copied text, escaped in the HTML version.
-- [ ] **Step 4:** Run that file and `tests/unit/test_activity_call_sites.py`. Expected: all pass.
-- [ ] **Step 5: Commit** `feat: save reports and email admins`.
+- [x] **Step 2:** Run `pytest tests/unit/services/test_report_service.py -v`. Expected: FAIL on import.
+- [x] **Step 3: Implement.** Order: save and commit, then email inside a try that logs failures, then `log_event`. Conflict message: "You've already reported this. An admin will take a look." Email subject: `Meutch report: <reason label>`. Body: who reported, who or what was reported, reason, details and the copied text, escaped in the HTML version.
+- [x] **Step 4:** Run that file and `tests/unit/test_activity_call_sites.py`. Expected: all pass.
+- [x] **Step 5: Commit** `feat: save reports and email admins`.
 
 ### Task 4: Report form on the web
 
@@ -210,7 +210,7 @@ def test_activity_entry_does_not_name_the_reported_person(...): # subject is Non
 - Consumes: Task 3's two service functions.
 - Produces: endpoint `main.report_content`, `GET|POST /report/<target_type>/<uuid:target_id>`, with optional `share_token` query parameter; `ReportForm(reason, details, submit)`, details up to 2,000 characters; config `REPORT_RATE_LIMIT`, default `"20 per hour"`, `"1000 per minute"` where the other test limits are set.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_login_required(client): ...                       # 302 to /login
@@ -223,16 +223,16 @@ def test_message_form_says_nearby_messages_are_shared(...):
 def test_report_link_is_offered_on_others_posts_not_your_own(...):  # item, request, profile, message; looks for the report URL
 ```
 
-- [ ] **Step 2:** Run `pytest tests/integration/test_report_routes.py -v`. Expected: FAIL with 404s.
-- [ ] **Step 3: Implement.** Limit POSTs with `limiter.limit`, keyed by the signed-in member's id. Service errors flash and redirect home, except `AuthorizationError`, which is 403. Fixed copy:
+- [x] **Step 2:** Run `pytest tests/integration/test_report_routes.py -v`. Expected: FAIL with 404s.
+- [x] **Step 3: Implement.** Limit POSTs with `limiter.limit`, keyed by the signed-in member's id. Service errors flash and redirect home, except `AuthorizationError`, which is 403. Fixed copy:
   - Heading: "Report this post", "Report this message", "Report this circle" or "Report this person"
   - Intro: "Tell us what's wrong. Meutch's admins will see your name and a copy of what you're reporting. We won't tell the other person who reported them."
   - Extra line for messages: "We'll share this message with the admins, along with up to five messages before and after it."
   - Success: "Thanks for telling us. An admin will take a look."
-- [ ] **Step 4:** Add a quiet "Report" text link to the five pages. The item link passes on `share_token`. In conversations it goes on each message from the other person, never on automated ones.
-- [ ] **Step 5:** In the terms, section 6, add that abusive content and members are not tolerated and that every post, message, circle and profile has a Report link. In the privacy policy, add that reports keep a copy of the reported content, including nearby messages, that only admins see them, and that they are deleted one year after being resolved.
-- [ ] **Step 6:** Run the test file. Expected: all pass. Then check the five pages and the form at phone and desktop width with the `run-meutch` skill, and save screenshots for the pull request.
-- [ ] **Step 7: Commit** `feat: let members report posts, messages, circles and people`.
+- [x] **Step 4:** Add a quiet "Report" text link to the five pages. The item link passes on `share_token`. In conversations it goes on each message from the other person, never on automated ones.
+- [x] **Step 5:** In the terms, section 6, add that abusive content and members are not tolerated and that every post, message, circle and profile has a Report link. In the privacy policy, add that reports keep a copy of the reported content, including nearby messages, that only admins see them, and that they are deleted one year after being resolved.
+- [x] **Step 6:** Run the test file. Expected: all pass. Then check the five pages and the form at phone and desktop width with the `run-meutch` skill, and save screenshots for the pull request.
+- [x] **Step 7: Commit** `feat: let members report posts, messages, circles and people`.
 
 ### Task 5: Report through the API
 
@@ -244,7 +244,7 @@ def test_report_link_is_offered_on_others_posts_not_your_own(...):  # item, requ
 **Interfaces:**
 - Produces: `POST /api/v1/reports`, `@jwt_required()` and `@mutation_limit()`. Body: `target_type`, `target_id`, `reason` (required, validated against the model's values), `details` (optional, 2,000 characters), `share_token` (optional). Returns 201 with `{"report": {"id", "target_type", "target_id", "reason", "status", "created_at"}}`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_requires_a_token(client): ...                     # 401
@@ -255,10 +255,10 @@ def test_target_you_cannot_see_is_403(...):
 def test_duplicate_is_409(...):
 ```
 
-- [ ] **Step 2:** Run `pytest tests/integration/test_api_reports.py -v`. Expected: FAIL with 404.
-- [ ] **Step 3:** Implement with `load_request_data` and the service functions, like `create_request` in `app/api/v1/requests.py`.
-- [ ] **Step 4:** Run the file. Expected: all pass.
-- [ ] **Step 5: Commit** `feat: add reporting to the API`, then open the pull request with the screenshots attached.
+- [x] **Step 2:** Run `pytest tests/integration/test_api_reports.py -v`. Expected: FAIL with 404.
+- [x] **Step 3:** Implement with `load_request_data` and the service functions, like `create_request` in `app/api/v1/requests.py`.
+- [x] **Step 4:** Run the file. Expected: all pass.
+- [x] **Step 5: Commit** `feat: add reporting to the API`, then open the pull request with the screenshots attached.
 
 ---
 
@@ -281,7 +281,7 @@ def test_duplicate_is_409(...):
   - Event `REPORT_RESOLVED = "report.resolved"`, label "Report resolved", context keys `{"outcome"}`, no subject
   - Config `REPORT_RETENTION_DAYS = 365`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_non_admins_are_refused(...):                      # 403 on all three
@@ -298,10 +298,10 @@ def test_prune_deletes_reports_resolved_over_a_year_ago(...):
     # resolved 366 and 364 days ago, and an open one 400 days old: the last two remain
 ```
 
-- [ ] **Step 2:** Run `pytest tests/integration/test_admin_reports.py tests/unit/test_cli_maintenance.py -v`. Expected: new tests FAIL.
-- [ ] **Step 3: Implement.** List: 20 a page, showing when, type, reason, reported person, reporter and status. Detail: the copy, the details, a link to the original if it still exists, past reports about the same person, and the resolve form. Show copied text with `linkify`, which escapes it. Empty state: "No reports. All quiet." Add the Reports tab with the number of open reports that admin can see. Extend `prune` to delete reports whose `resolved_at` is past `REPORT_RETENTION_DAYS`.
-- [ ] **Step 4:** Run both files, `tests/unit/test_activity_call_sites.py` and `tests/integration/test_admin_activity.py`. Expected: all pass.
-- [ ] **Step 5: Commit** `feat: add a page for reviewing reports`.
+- [x] **Step 2:** Run `pytest tests/integration/test_admin_reports.py tests/unit/test_cli_maintenance.py -v`. Expected: new tests FAIL.
+- [x] **Step 3: Implement.** List: 20 a page, showing when, type, reason, reported person, reporter and status. Detail: the copy, the details, a link to the original if it still exists, past reports about the same person, and the resolve form. Show copied text with `linkify`, which escapes it. Empty state: "No reports. All quiet." Add the Reports tab with the number of open reports that admin can see. Extend `prune` to delete reports whose `resolved_at` is past `REPORT_RETENTION_DAYS`.
+- [x] **Step 4:** Run both files, `tests/unit/test_activity_call_sites.py` and `tests/integration/test_admin_activity.py`. Expected: all pass.
+- [x] **Step 5: Commit** `feat: add a page for reviewing reports`.
 
 ### Task 7: Remove a reported post
 
@@ -318,7 +318,7 @@ def test_prune_deletes_reports_resolved_over_a_year_ago(...):
   - `POST /admin/reports/<uuid:report_id>/remove-post` as `admin.remove_reported_post`; `RemovePostForm(reason, submit)`, reason required, up to 500 characters
   - `AdminAction.action_type` values `remove_item` and `remove_request`, details `target_name`, `post_title`, `reason`, `report_id`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_removing_an_item_deletes_it_and_records_it(...):       # item gone; AdminAction has the title and reason
@@ -330,10 +330,10 @@ def test_post_is_still_removed_when_email_fails(...):
 def test_remove_route_requires_a_reason(...):                   # integration; item still there
 ```
 
-- [ ] **Step 2:** Run both files. Expected: new tests FAIL.
-- [ ] **Step 3: Implement.** Check the blocker first. Put the `AdminAction` and resolved reports in the same transaction as the deletion, which commits inside `delete_item_with_cleanup`. Blocked message: "This item is part of a loan or giveaway handoff, so it can't be removed." The removal form warns: "This can't be undone. Conversations about the item are deleted too." Show the second sentence only for items.
-- [ ] **Step 4:** Run both files. Expected: all pass.
-- [ ] **Step 5: Commit** `feat: let admins remove a reported post`.
+- [x] **Step 2:** Run both files. Expected: new tests FAIL.
+- [x] **Step 3: Implement.** Check the blocker first. Put the `AdminAction` and resolved reports in the same transaction as the deletion, which commits inside `delete_item_with_cleanup`. Blocked message: "This item is part of a loan or giveaway handoff, so it can't be removed." The removal form warns: "This can't be undone. Conversations about the item are deleted too." Show the second sentence only for items.
+- [x] **Step 4:** Run both files. Expected: all pass.
+- [x] **Step 5: Commit** `feat: let admins remove a reported post`.
 
 ### Task 8: Site admins can edit any circle
 
@@ -346,7 +346,7 @@ def test_remove_route_requires_a_reason(...):                   # integration; i
 
 The edit form also holds circle type and location. Leaving those editable is simpler than a second form.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_site_admin_outside_the_circle_can_edit_it(...):    # name changes; one event with old_name
@@ -355,8 +355,8 @@ def test_ordinary_member_still_cannot_edit(...):            # AuthorizationError
 def test_site_admin_sees_the_edit_link_on_a_circle_they_are_not_in(...):
 ```
 
-- [ ] **Step 2:** Run both files. Expected: new tests FAIL.
-- [ ] **Step 3:** Implement. Site admins gain no other circle powers.
-- [ ] **Step 4:** Run both files. Expected: all pass. Check the Reports page, a report and the removal form at phone and desktop width with the `run-meutch` skill.
-- [ ] **Step 5: Commit** `feat: let site admins edit any circle`, then open the pull request with screenshots.
-- [ ] **Step 6:** Update the status line in `USER_SAFETY_DESIGN.md`.
+- [x] **Step 2:** Run both files. Expected: new tests FAIL.
+- [x] **Step 3:** Implement. Site admins gain no other circle powers.
+- [x] **Step 4:** Run both files. Expected: all pass. Check the Reports page, a report and the removal form at phone and desktop width with the `run-meutch` skill.
+- [x] **Step 5: Commit** `feat: let site admins edit any circle`, then open the pull request with screenshots.
+- [x] **Step 6:** Update the status line in `USER_SAFETY_DESIGN.md`.

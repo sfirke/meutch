@@ -1,6 +1,6 @@
 # User safety: reporting, blocking and moderation
 
-Design for [issue #183](https://github.com/sfirke/meutch/issues/183). Approved by Sam 2027-01-01. Nothing is built yet.
+Design for [issue #183](https://github.com/sfirke/meutch/issues/183). Approved by Sam 2027-01-01. Reporting and the admin Reports page are in review (#671, #672, #673).
 
 "Decided" means Sam chose it in conversation. "Proposed" means it was filled in while writing; Sam approved the doc with these in it.
 
