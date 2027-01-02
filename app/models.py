@@ -99,6 +99,16 @@ class User(UserMixin, db.Model):
         return not (self.is_deleted or self.is_system)
 
     @property
+    def can_moderate(self):
+        """Whether the user may review reports and act on them."""
+        return self.is_admin
+
+    @classmethod
+    def active_moderators(cls):
+        """Everyone who should hear about a new report; keep in step with can_moderate."""
+        return cls.query.filter_by(is_admin=True, is_deleted=False).all()
+
+    @property
     def is_geocoded(self):
         """Returns True if user has valid latitude and longitude"""
         return self.latitude is not None and self.longitude is not None
@@ -1354,6 +1364,7 @@ class ActivityLog(db.Model):
 
     # Users are never targets: they go in actor_user_id / subject_user_id.
     TARGET_TYPE_CIRCLE = "circle"
+    TARGET_TYPE_REPORT = "report"
 
     id = db.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, nullable=False)
     event_type = db.Column(db.String(64), nullable=False)
