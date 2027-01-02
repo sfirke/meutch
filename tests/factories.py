@@ -28,6 +28,7 @@ from app.models import (
     LoanExtensionRequest,
     LoanRequest,
     Message,
+    Report,
     Tag,
     User,
     UserWebLink,
@@ -401,3 +402,30 @@ class AnnouncementDismissalFactory(SQLAlchemyModelFactory):
 
     user = factory.SubFactory(UserFactory)
     announcement = factory.SubFactory(AnnouncementFactory)
+
+
+class ReportFactory(SQLAlchemyModelFactory):
+    """Factory for Report model: an open report of an item."""
+
+    class Meta:
+        model = Report
+        sqlalchemy_session = db.session
+        sqlalchemy_session_persistence = "flush"
+
+    class Params:
+        item = factory.SubFactory(ItemFactory)
+
+    reporter = factory.SubFactory(UserFactory)
+    reported_user = factory.SelfAttribute("item.owner")
+    target_type = Report.TARGET_ITEM
+    target_id = factory.SelfAttribute("item.id")
+    reason = "spam"
+    snapshot = factory.LazyAttribute(
+        lambda obj: {
+            "name": obj.item.name,
+            "description": obj.item.description,
+            "tags": [],
+            "photos": [],
+            "is_giveaway": False,
+        }
+    )

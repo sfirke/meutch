@@ -294,6 +294,9 @@
                 {% else %}
                     <p class="message-body">{{ msg.body|linkify }}</p>
                 {% endif %}
+                {% if msg.sender_id != current_user.id and not msg.sender.is_system %}
+                    <a href="{{ url_for('main.report_content', target_type='message', target_id=msg.id) }}" class="small text-muted">Report<span class="visually-hidden"> this message</span></a>
+                {% endif %}
             </div>
         {% endfor %}
         <div id="end-of-thread"></div>

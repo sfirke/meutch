@@ -1458,3 +1458,72 @@ def send_contact_form_email(sender_user, category, message):
             )
 
     return success_count > 0
+
+
+def _report_snapshot_text(snapshot):
+    """Render a report's copy of the content as plain text."""
+    if "messages" in snapshot:
+        return "\n\n".join(
+            f"{'[Reported] ' if message['reported'] else ''}"
+            f"{message['sender_name']}: {message['body']}"
+            for message in snapshot["messages"]
+        )
+
+    lines = []
+    for key, value in snapshot.items():
+        if isinstance(value, bool) or not value:
+            continue
+        text = "\n".join(value) if isinstance(value, list) else value
+        lines.append(f"{key.replace('_', ' ').capitalize()}: {text}")
+    return "\n".join(lines)
+
+
+def send_report_notification_email(report):
+    """Tell every moderator about a new report, except one who is the subject of it."""
+    from app.models import User  # Import here to avoid circular imports
+
+    recipients = [
+        moderator
+        for moderator in User.active_moderators()
+        if moderator.id != report.reported_user_id
+    ]
+    if not recipients:
+        current_app.logger.warning("Nobody to email about report %s", report.id)
+        return
+
+    target_label = "person" if report.target_type == report.TARGET_USER else report.target_type
+    facts = [
+        ("Reported", target_label),
+        ("Reason", report.reason_label),
+        ("From", f"{report.reporter.full_name} ({report.reporter.email})"),
+    ]
+    if report.reported_user is not None:
+        facts.append(("About", f"{report.reported_user.full_name} ({report.reported_user.email})"))
+    details = report.details or "None given."
+    snapshot_text = _report_snapshot_text(report.snapshot)
+
+    subject = f"Meutch report: {report.reason_label}"
+    text_content = (
+        "\n".join(f"{label}: {value}" for label, value in facts)
+        + f"\n\nDetails:\n{details}\n\nWhat was reported:\n{snapshot_text}\n"
+    )
+    facts_html = "".join(
+        f"<p><strong>{label}:</strong> {escape(value)}</p>\n" for label, value in facts
+    )
+    html_content = (
+        '<html>\n<body style="font-family: Arial, sans-serif; max-width: 600px; '
+        'margin: 0 auto; padding: 20px;">\n'
+        '<h2 style="color: #333;">New report</h2>\n'
+        f"{facts_html}"
+        "<h3>Details</h3>\n"
+        f'<p style="white-space: pre-line;">{escape(details)}</p>\n'
+        "<h3>What was reported</h3>\n"
+        f'<p style="white-space: pre-line;">{escape(snapshot_text)}</p>\n'
+        "</body>\n</html>\n"
+    )
+
+    for moderator in recipients:
+        if not send_email(moderator.email, subject, text_content, html_content):
+            current_app.logger.error(
+                "Failed to email admin %s about report %s", moderator.id, report.id
+            )

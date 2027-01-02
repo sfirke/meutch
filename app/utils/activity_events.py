@@ -21,6 +21,7 @@ AUTH_PASSWORD_RESET_REQUESTED = "auth.password_reset.requested"
 AUTH_PASSWORD_RESET_COMPLETED = "auth.password_reset.completed"
 AUTH_TOKEN_REUSE_DETECTED = "auth.token.reuse_detected"
 PROFILE_NAME_CHANGED = "profile.name.changed"
+REPORT_CREATED = "report.created"
 
 EVENT_TYPES = frozenset(
     {
@@ -37,6 +38,7 @@ EVENT_TYPES = frozenset(
         AUTH_PASSWORD_RESET_COMPLETED,
         AUTH_TOKEN_REUSE_DETECTED,
         PROFILE_NAME_CHANGED,
+        REPORT_CREATED,
     }
 )
 
@@ -57,6 +59,7 @@ EVENT_LABELS = {
     AUTH_PASSWORD_RESET_COMPLETED: "Password reset completed",
     AUTH_TOKEN_REUSE_DETECTED: "API refresh token replayed",
     PROFILE_NAME_CHANGED: "Name changed",
+    REPORT_CREATED: "Report sent",
 }
 
 # The only context keys each event may store; anything else is dropped. Each key is a
@@ -89,4 +92,5 @@ EVENT_CONTEXT_KEYS = {
     PROFILE_NAME_CHANGED: frozenset(
         {"old_first_name", "old_last_name", "new_first_name", "new_last_name"}
     ),
+    REPORT_CREATED: frozenset({"target_type", "reason"}),
 }

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "components/forms.html" import form_field, radio_field %}
+
+{% block title %}{{ heading }}{% endblock %}
+
+{% block content %}
+<div class="form-page">
+    <h1>{{ heading }}</h1>
+    <p class="text-muted">Tell us what's wrong. Meutch's admins will see your name and a copy of what you're reporting. We won't tell the other person who reported them.</p>
+    {% if is_message %}
+        <p class="text-muted">We'll share this message with the admins, along with up to five messages before and after it.</p>
+    {% endif %}
+
+    <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        {{ radio_field(form.reason) }}
+        {{ form_field(form.details, rows="4") }}
+        {{ form.submit(class="btn btn-primary") }}
+    </form>
+</div>
+{% endblock %}

@@ -12,4 +12,5 @@ from app.main.views import (  # noqa: F401, E402
     messaging,
     profile,
     public,
+    reports,
 )
