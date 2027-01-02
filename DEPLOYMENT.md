@@ -266,11 +266,26 @@ When `EMAIL_ALLOWLIST` is set, only listed addresses will receive emails. All ot
 
 **Important:** Leave `EMAIL_ALLOWLIST` unset or empty in production to send emails to all users.
 
+The allowlist also limits push notifications.
+
+### Optional: Push Notifications
+
+The mobile app gets push notifications through [Expo's push service](https://docs.expo.dev/push-notifications/overview/). They are off unless this is set, on both the web service and the loan reminder job:
+
+```bash
+# An Expo access token for the account that owns the app. Keep it secret.
+EXPO_ACCESS_TOKEN=<your-expo-access-token>
+```
+
+- Turn on enhanced push security for the Expo project, so that notifications can't be sent without the token.
+- Staging runs on a copy of production, including members' devices, so there push stays off unless `EMAIL_ALLOWLIST` is also set. Set `FLASK_ENV=staging` and `EMAIL_ALLOWLIST` at the app level so scheduled jobs get them too; jobs don't run `startup-staging.sh`.
+- Schedule `flask push check-receipts` hourly, with `DATABASE_URL`, `SECRET_KEY`, `JWT_SECRET_KEY` and `EXPO_ACCESS_TOKEN`. It removes devices that no longer have the app.
+
 ## Loan Reminder + Digest Job
 
 Meutch includes one daily scheduled CLI job (`flask check-loan-reminders`) that now processes:
 
-1. Loan reminder emails
+1. Loan reminder emails and push notifications
 2. Digest emails
 
 Loan reminder behavior:
@@ -328,6 +343,8 @@ jobs:
       - key: MAILGUN_API_KEY
         scope: RUN_TIME
       - key: MAILGUN_DOMAIN
+        scope: RUN_TIME
+      - key: EXPO_ACCESS_TOKEN  # only if push notifications are on
         scope: RUN_TIME
       - key: SERVER_NAME
         scope: RUN_TIME

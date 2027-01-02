@@ -95,7 +95,7 @@ class TestCircleService:
 
             assert join_request.status == "pending"
             assert join_request.circle_id == circle.id
-            mock_email.assert_called_once_with(join_request)
+            mock_email.assert_called_once_with(join_request, skip_user_ids=set())
 
     def test_handle_join_request_approve_adds_member_and_message(self, app):
         with app.app_context():

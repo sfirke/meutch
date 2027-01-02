@@ -195,6 +195,20 @@ class ItemImageOrderSchema(ApiSchema):
     image_ids = fields.List(fields.UUID(), required=True, validate=validate.Length(min=1))
 
 
+class ItemShareLinkSchema(ApiSchema):
+    """A public link to one loan item."""
+
+    url = fields.String(required=True)
+    expires_at = ApiDateTime(required=True)
+    valid_days = fields.Integer(required=True)
+
+
+class ItemShareLinkResponseSchema(ApiSchema):
+    """Wrapper for a newly generated share link."""
+
+    share_link = fields.Nested(ItemShareLinkSchema(), required=True)
+
+
 class ItemDeleteResponseSchema(ApiSchema):
     """Response payload for item deletion."""
 

@@ -80,6 +80,7 @@ class TestApiProfile:
                 "digest_include_loans": True,
                 "digest_giveaways_include_public": False,
                 "digest_requests_include_public": True,
+                "push_replaces_email": False,
             }
         }
 
@@ -298,6 +299,7 @@ class TestApiProfile:
                 "digest_include_loans": True,
                 "digest_giveaways_include_public": False,
                 "digest_requests_include_public": True,
+                "push_replaces_email": True,
             },
         )
 
@@ -313,6 +315,7 @@ class TestApiProfile:
                 "digest_include_loans": True,
                 "digest_giveaways_include_public": False,
                 "digest_requests_include_public": True,
+                "push_replaces_email": True,
             }
         }
 
@@ -321,6 +324,7 @@ class TestApiProfile:
             assert updated_user.vacation_mode is True
             assert updated_user.digest_frequency == "daily"
             assert updated_user.digest_radius_miles == 25
+            assert updated_user.push_replaces_email is True
 
     def test_patch_me_settings_returns_429_after_mutation_limit_is_exceeded(self, client, app):
         with app.app_context():
@@ -348,6 +352,7 @@ class TestApiProfile:
                     "digest_include_loans": True,
                     "digest_giveaways_include_public": False,
                     "digest_requests_include_public": True,
+                    "push_replaces_email": False,
                 },
             )
             limited_response = client.patch(
@@ -363,6 +368,7 @@ class TestApiProfile:
                     "digest_include_loans": False,
                     "digest_giveaways_include_public": True,
                     "digest_requests_include_public": False,
+                    "push_replaces_email": False,
                 },
             )
 

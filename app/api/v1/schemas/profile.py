@@ -79,6 +79,7 @@ class UserSettingsSchema(ApiSchema):
     digest_include_loans = fields.Boolean(required=True)
     digest_giveaways_include_public = fields.Boolean(required=True)
     digest_requests_include_public = fields.Boolean(required=True)
+    push_replaces_email = fields.Boolean(required=True)
 
 
 class CurrentUserSettingsResponseSchema(ApiSchema):
@@ -123,7 +124,7 @@ class ProfileUpdateSchema(ApiSchema):
 
 
 class SettingsUpdateSchema(ApiSchema):
-    """Write payload for digest settings and vacation mode."""
+    """Write payload for digest, notification and vacation settings."""
 
     vacation_mode = ApiBoolean(required=True)
     digest_frequency = fields.String(
@@ -137,6 +138,7 @@ class SettingsUpdateSchema(ApiSchema):
     digest_include_loans = ApiBoolean(required=True)
     digest_giveaways_include_public = ApiBoolean(required=True)
     digest_requests_include_public = ApiBoolean(required=True)
+    push_replaces_email = ApiBoolean(required=True)
 
 
 class LocationUpdateSchema(LocationFieldsMixin, ApiSchema):
