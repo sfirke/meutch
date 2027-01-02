@@ -316,6 +316,9 @@ class Config:
     # says whether an address has an account. Matches the API's recovery limit.
     AUTH_RECOVERY_RATE_LIMIT = os.environ.get("AUTH_RECOVERY_RATE_LIMIT", "5 per hour")
 
+    # Reports sent from the website, counted per member. Each one emails every admin.
+    REPORT_RATE_LIMIT = os.environ.get("REPORT_RATE_LIMIT", "20 per hour")
+
     JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY") or SECRET_KEY
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(
         minutes=parse_int_env(os.environ.get("JWT_ACCESS_TOKEN_EXPIRES_MINUTES"), 15)
@@ -362,6 +365,7 @@ class TestingConfig(Config):
     API_V1_READ_RATE_LIMIT = "1000 per minute"
     AUTH_REGISTER_RATE_LIMIT = "1000 per minute"
     AUTH_RECOVERY_RATE_LIMIT = "1000 per minute"
+    REPORT_RATE_LIMIT = "1000 per minute"
 
 
 # Each gunicorn worker keeps its own connection pool, so the app can hold up to

@@ -67,6 +67,10 @@
                 </div>
             {% endif %}
 
+            {% if not is_mine %}
+                <p class="mt-3 mb-0"><a href="{{ url_for('main.report_content', target_type='request', target_id=item_request.id) }}" class="small text-muted">Report this post</a></p>
+            {% endif %}
+
             {% if is_mine %}
                 <div class="d-flex flex-wrap gap-2 mt-3">
                     <a href="{{ url_for('requests.edit', request_id=item_request.id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>

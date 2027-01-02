@@ -28,6 +28,9 @@
             {% elif access_via_join_request %}
                 <p class="text-muted small mt-3 mb-0">You can view this profile because {{ user.first_name }} has asked to join a circle you administer.</p>
             {% endif %}
+            {% if user.id != current_user.id %}
+                <p class="mt-3 mb-0"><a href="{{ url_for('main.report_content', target_type='user', target_id=user.id) }}" class="small text-muted">Report this person</a></p>
+            {% endif %}
         </div>
     </div>
 
