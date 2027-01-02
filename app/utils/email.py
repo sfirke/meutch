@@ -1501,11 +1501,13 @@ def send_report_notification_email(report):
         facts.append(("About", f"{report.reported_user.full_name} ({report.reported_user.email})"))
     details = report.details or "None given."
     snapshot_text = _report_snapshot_text(report.snapshot)
+    report_url = url_for("admin.report_detail", report_id=report.id, _external=True)
 
     subject = f"Meutch report: {report.reason_label}"
     text_content = (
         "\n".join(f"{label}: {value}" for label, value in facts)
         + f"\n\nDetails:\n{details}\n\nWhat was reported:\n{snapshot_text}\n"
+        + f"\nReview it: {report_url}\n"
     )
     facts_html = "".join(
         f"<p><strong>{label}:</strong> {escape(value)}</p>\n" for label, value in facts
@@ -1519,6 +1521,7 @@ def send_report_notification_email(report):
         f'<p style="white-space: pre-line;">{escape(details)}</p>\n'
         "<h3>What was reported</h3>\n"
         f'<p style="white-space: pre-line;">{escape(snapshot_text)}</p>\n'
+        f'<p><a href="{report_url}">Review this report</a></p>\n'
         "</body>\n</html>\n"
     )
 
@@ -1527,3 +1530,28 @@ def send_report_notification_email(report):
             current_app.logger.error(
                 "Failed to email admin %s about report %s", moderator.id, report.id
             )
+
+
+def send_post_removed_email(author, post_title, reason):
+    """Tell a member that an admin removed their post, and why."""
+    terms_url = url_for("main.terms", _external=True)
+    contact_url = url_for("main.contact", _external=True)
+    subject = "Your post on Meutch was removed"
+    text_content = (
+        f"Hello {author.first_name},\n\n"
+        f'An admin removed your post "{post_title}" from Meutch.\n\n'
+        f"Reason: {reason}\n\n"
+        f"You can read what's allowed on Meutch here: {terms_url}\n"
+        f"If you think this was a mistake, contact us: {contact_url}\n"
+    )
+    html_content = (
+        '<html>\n<body style="font-family: Arial, sans-serif; max-width: 600px; '
+        'margin: 0 auto; padding: 20px;">\n'
+        f"<p>Hello {escape(author.first_name)},</p>\n"
+        f"<p>An admin removed your post <strong>{escape(post_title)}</strong> from Meutch.</p>\n"
+        f'<p style="white-space: pre-line;">Reason: {escape(reason)}</p>\n'
+        f'<p>You can read <a href="{terms_url}">what\'s allowed on Meutch</a>. If you think this '
+        f'was a mistake, <a href="{contact_url}">contact us</a>.</p>\n'
+        "</body>\n</html>\n"
+    )
+    return send_email(author.email, subject, text_content, html_content)

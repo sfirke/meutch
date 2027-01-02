@@ -22,6 +22,8 @@ AUTH_PASSWORD_RESET_COMPLETED = "auth.password_reset.completed"
 AUTH_TOKEN_REUSE_DETECTED = "auth.token.reuse_detected"
 PROFILE_NAME_CHANGED = "profile.name.changed"
 REPORT_CREATED = "report.created"
+REPORT_RESOLVED = "report.resolved"
+CIRCLE_EDITED_BY_MODERATOR = "moderation.circle.edited"
 
 EVENT_TYPES = frozenset(
     {
@@ -39,6 +41,8 @@ EVENT_TYPES = frozenset(
         AUTH_TOKEN_REUSE_DETECTED,
         PROFILE_NAME_CHANGED,
         REPORT_CREATED,
+        REPORT_RESOLVED,
+        CIRCLE_EDITED_BY_MODERATOR,
     }
 )
 
@@ -60,6 +64,8 @@ EVENT_LABELS = {
     AUTH_TOKEN_REUSE_DETECTED: "API refresh token replayed",
     PROFILE_NAME_CHANGED: "Name changed",
     REPORT_CREATED: "Report sent",
+    REPORT_RESOLVED: "Report resolved",
+    CIRCLE_EDITED_BY_MODERATOR: "Circle edited by a site admin",
 }
 
 # The only context keys each event may store; anything else is dropped. Each key is a
@@ -93,4 +99,6 @@ EVENT_CONTEXT_KEYS = {
         {"old_first_name", "old_last_name", "new_first_name", "new_last_name"}
     ),
     REPORT_CREATED: frozenset({"target_type", "reason"}),
+    REPORT_RESOLVED: frozenset({"outcome"}),
+    CIRCLE_EDITED_BY_MODERATOR: frozenset({"old_name", "old_circle_type"}),
 }

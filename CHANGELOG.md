@@ -10,7 +10,11 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 
 **Major**:
 - You can report a post, message, circle or person that breaks the rules. Look for the small Report link. Meutch's admins review each report, and nobody is told who reported them ([#672](https://github.com/sfirke/meutch/pull/672)).
+- Meutch's admins have a page for reviewing reports. They can remove a post that breaks the rules, which emails its author the reason, and can fix the details of any circle ([#673](https://github.com/sfirke/meutch/pull/673)).
 - Backend code to enable the work-in-progress mobile app to send push notifications. ([#665](https://github.com/sfirke/meutch/pull/665)).
+
+### Bug fixes
+- The activity log now has a cleanup command that deletes entries after 90 days, as the privacy policy says ([#671](https://github.com/sfirke/meutch/pull/671)).
 
 ### API Development
 - Added `PUT` and `DELETE /api/v1/me/push-device` to turn push notifications on or off for a login session, and `push_replaces_email` in `/api/v1/me/settings` ([#665](https://github.com/sfirke/meutch/pull/665)).

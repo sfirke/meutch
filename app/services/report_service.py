@@ -1,7 +1,9 @@
 """Members' reports of posts, messages, circles and people."""
 
 import logging
+from datetime import UTC, datetime
 
+from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 
 from app import db
@@ -174,4 +176,67 @@ def create_report(reporter, target_type, target, reason, details=None):
         target_id=report.id,
         context={"target_type": target_type, "reason": reason},
     )
+    return report
+
+
+def reports_visible_to(moderator):
+    """Query for the reports a moderator may see: all but those about them."""
+    return Report.query.filter(
+        or_(Report.reported_user_id.is_(None), Report.reported_user_id != moderator.id)
+    )
+
+
+def count_open_reports(moderator):
+    return reports_visible_to(moderator).filter_by(status=Report.STATUS_OPEN).count()
+
+
+def get_original(report):
+    """Return what was reported, or None if it has since been deleted."""
+    original = db.session.get(_TARGET_MODELS[report.target_type], report.target_id)
+    if report.target_type == Report.TARGET_REQUEST and original is not None:
+        return None if original.status == "deleted" else original
+    return original
+
+
+def can_open_original(report, original, moderator):
+    """Whether the moderator's ordinary access lets them open the original's page."""
+    return report.target_type != Report.TARGET_MESSAGE and _can_see(
+        moderator, report.target_type, original, None
+    )
+
+
+def ensure_can_handle(report, moderator):
+    """Lock an open report for a moderator to act on."""
+    if report.reported_user_id == moderator.id:
+        raise AuthorizationError("You can't handle a report about yourself.")
+    db.session.refresh(report, with_for_update=True)
+    if report.status != Report.STATUS_OPEN:
+        raise ConflictError("This report has already been resolved.")
+
+
+def mark_resolved(report, moderator, outcome, note=None):
+    """Set the resolution without committing."""
+    report.status = Report.STATUS_RESOLVED
+    report.outcome = outcome
+    report.resolution_note = (note or "").strip() or None
+    report.resolved_by_id = moderator.id
+    report.resolved_at = datetime.now(UTC)
+
+
+def log_resolved(report_id, moderator, outcome):
+    log_event(
+        activity_events.REPORT_RESOLVED,
+        actor=moderator,
+        target_type=ActivityLog.TARGET_TYPE_REPORT,
+        target_id=report_id,
+        context={"outcome": outcome},
+    )
+
+
+def resolve_report(report, moderator, outcome, note=None):
+    """Close an open report, recording the outcome."""
+    ensure_can_handle(report, moderator)
+    mark_resolved(report, moderator, outcome, note)
+    db.session.commit()
+    log_resolved(report.id, moderator, outcome)
     return report

@@ -215,10 +215,17 @@ are logged at `WARNING`.
 `ACTIVITY_LOG_ENABLED=false` stops all writes. The page keeps working and shows
 whatever is already there.
 
-`ACTIVITY_LOG_RETENTION_DAYS` **does not delete anything by itself** — a scheduled prune
-job enforces it. The table holds IP addresses, so that job is not optional in the long
-run. Until it exists the Activity page shows a warning once the oldest entry is more than
-ten days past the window.
+`ACTIVITY_LOG_RETENTION_DAYS` **does not delete anything by itself**. Schedule this command
+daily to enforce it:
+
+```bash
+flask maintenance prune
+```
+
+It also deletes reports a year after they are resolved (`REPORT_RETENTION_DAYS`).
+
+The activity log holds IP addresses, so the job is not optional. The Activity page shows a warning
+once the oldest entry is more than ten days past the window.
 
 ### Optional: API Maintenance
 

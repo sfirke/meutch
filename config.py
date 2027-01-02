@@ -267,6 +267,9 @@ class Config:
     # setting; the admin Activity page warns when the oldest row is well past it.
     ACTIVITY_LOG_RETENTION_DAYS = parse_int_env(os.environ.get("ACTIVITY_LOG_RETENTION_DAYS"), 90)
 
+    # How long a report is kept after it is resolved. The privacy policy says one year.
+    REPORT_RETENTION_DAYS = 365
+
     # Shown on the admin panel. On DigitalOcean, set on the web service component to
     # ${_self.COMMIT_HASH}.
     GIT_COMMIT_SHA = os.environ.get("GIT_COMMIT_SHA")
