@@ -382,7 +382,7 @@ def update_circle(
     if not can_edit_circle(circle, acting_user):
         raise AuthorizationError("Only circle admins can edit circle details.")
     edited_by_moderator = not circle.is_admin(acting_user)
-    old_name = circle.name
+    old_values = {"old_name": circle.name, "old_circle_type": circle.circle_type}
 
     cleaned_name = name.strip()
     if _find_circle_by_name(cleaned_name, exclude_circle_id=circle.id):
@@ -431,7 +431,7 @@ def update_circle(
             actor=acting_user,
             target_type=ActivityLog.TARGET_TYPE_CIRCLE,
             target_id=circle.id,
-            context={"old_name": old_name},
+            context=old_values,
         )
     return {
         "circle": circle,

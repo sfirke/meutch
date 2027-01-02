@@ -77,9 +77,10 @@ def _render_report(report, *, resolve_form=None, remove_form=None):
         other_reports=other_reports,
         resolve_form=resolve_form or ResolveReportForm(formdata=None),
         remove_form=remove_form or RemovePostForm(formdata=None),
+        is_post=original is not None and report.target_type in moderation_service.REMOVABLE_TYPES,
         can_remove=original is not None
         and report.status == Report.STATUS_OPEN
-        and report.target_type in moderation_service.REMOVABLE_TYPES,
+        and moderation_service.can_remove(report, original),
     )
 
 

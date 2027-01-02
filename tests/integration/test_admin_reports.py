@@ -10,7 +10,13 @@ from app.models import Item, Report
 from app.services import item_service, report_service
 from app.services.exceptions import AuthorizationError, ConflictError
 from conftest import login_user
-from tests.factories import CircleFactory, ItemFactory, ReportFactory, UserFactory
+from tests.factories import (
+    CircleFactory,
+    ItemFactory,
+    LoanRequestFactory,
+    ReportFactory,
+    UserFactory,
+)
 
 
 @pytest.fixture
@@ -62,6 +68,7 @@ def test_reported_admin_cannot_see_or_resolve_their_report(client, admin):
     path = f"/admin/reports/{report.id}"
 
     assert str(report.id) not in _page(client)
+    assert report_service.count_open_reports(admin) == 0
     assert client.get(path).status_code == 404
     assert client.post(f"{path}/resolve", data={"outcome": "no_action"}).status_code == 404
     assert report.status == Report.STATUS_OPEN
@@ -155,9 +162,12 @@ def test_removal_is_offered_only_while_there_is_a_post_to_remove(client, admin):
         reported_user=person, target_type=Report.TARGET_USER, target_id=person.id
     )
     about_item = ReportFactory()
+    on_loan = ReportFactory()
+    LoanRequestFactory(item=db.session.get(Item, on_loan.target_id), status="approved")
     db.session.commit()
 
     assert "remove-post" in _page(client, f"/admin/reports/{about_item.id}")
+    assert "remove-post" not in _page(client, f"/admin/reports/{on_loan.id}")
     assert "remove-post" not in _page(client, f"/admin/reports/{about_person.id}")
     report_service.resolve_report(about_item, admin, Report.OUTCOME_NO_ACTION)
     assert "remove-post" not in _page(client, f"/admin/reports/{about_item.id}")

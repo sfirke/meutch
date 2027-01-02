@@ -33,7 +33,9 @@
                 <dl class="mb-0">
                     {% for key, value in report.snapshot.items() if value and value is not boolean %}
                         <dt>{{ key|replace('_', ' ')|capitalize }}</dt>
-                        {% if key == 'photos' %}
+                        {% if key == 'photos' and original_deleted %}
+                            <dd>Deleted with the original.</dd>
+                        {% elif key == 'photos' %}
                             <dd>{% for photo in value %}<a href="{{ photo }}" target="_blank" rel="noopener noreferrer" class="me-2">Photo {{ loop.index }}</a>{% endfor %}</dd>
                         {% else %}
                             <dd class="text-break">{{ (value if value is string else value|join('\n'))|linkify }}</dd>
@@ -62,14 +64,16 @@
         <section class="card mb-4">
             <div class="card-body">
                 <h2 class="h5">Remove this post</h2>
-                <p class="text-muted">This can't be undone.{% if report.target_type == 'item' %} Conversations about the item are deleted too.{% endif %} It also resolves every open report about this post.</p>
+                <p class="text-muted">This can't be undone.{% if report.target_type == 'item' %} Its photos and the conversations about it are deleted too.{% endif %} It also resolves every open report about this post.</p>
                 <form method="post" action="{{ url_for('admin.remove_reported_post', report_id=report.id) }}" novalidate>
                     {{ remove_form.hidden_tag() }}
-                    {{ form_field(remove_form.reason, rows="2", help=report.reported_user.first_name ~ " will get this by email. They won't be told who reported them.") }}
+                    {{ form_field(remove_form.reason, rows="2", help="Saved with the report." if report.reported_user.is_deleted else report.reported_user.first_name ~ " will get this by email. They won't be told who reported them.") }}
                     <button type="submit" class="btn btn-outline-danger">Remove post</button>
                 </form>
             </div>
         </section>
+    {% elif is_post and report.status == 'open' %}
+        <p class="text-muted">This item can't be removed because it's part of a loan or giveaway.</p>
     {% endif %}
 
     {% if report.status == 'open' %}

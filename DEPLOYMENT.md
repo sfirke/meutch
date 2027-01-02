@@ -222,7 +222,9 @@ daily to enforce it:
 flask maintenance prune
 ```
 
-The table holds IP addresses, so the job is not optional. The Activity page shows a warning
+It also deletes reports a year after they are resolved (`REPORT_RETENTION_DAYS`).
+
+The activity log holds IP addresses, so the job is not optional. The Activity page shows a warning
 once the oldest entry is more than ten days past the window.
 
 ### Optional: API Maintenance

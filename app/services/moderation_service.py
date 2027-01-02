@@ -14,29 +14,43 @@ logger = logging.getLogger(__name__)
 REMOVABLE_TYPES = (Report.TARGET_ITEM, Report.TARGET_REQUEST)
 
 
+def can_remove(report, post):
+    """Whether this post's state allows removal; items on loan or being handed off must stay."""
+    if report.target_type == Report.TARGET_ITEM:
+        return get_item_delete_blocker(post)[0] is None
+    return report.target_type == Report.TARGET_REQUEST
+
+
 def remove_reported_post(report, moderator, reason):
     """Remove a reported item or request and resolve every open report about it."""
     if report.target_type not in REMOVABLE_TYPES:
         raise InvalidActionError("Only posts can be removed.")
+    # Locked in a fixed order, so two admins removing the same post can't deadlock.
+    open_reports = (
+        Report.query.filter_by(
+            target_type=report.target_type, target_id=report.target_id, status=Report.STATUS_OPEN
+        )
+        .order_by(Report.id)
+        .with_for_update()
+        .populate_existing()
+        .all()
+    )
     report_service.ensure_can_handle(report, moderator)
     post = report_service.get_original(report)
     if post is None:
         raise InvalidActionError("This post has already been deleted.")
 
     is_item = report.target_type == Report.TARGET_ITEM
-    if is_item and get_item_delete_blocker(post)[0] is not None:
-        raise ConflictError(
-            "This item is part of a loan or giveaway handoff, so it can't be removed."
-        )
+    if not can_remove(report, post):
+        raise ConflictError("This item is part of a loan or giveaway, so it can't be removed.")
 
     author = report.reported_user
     title = post.name if is_item else post.title
-    open_reports = Report.query.filter_by(
-        target_type=report.target_type, target_id=report.target_id, status=Report.STATUS_OPEN
-    ).all()
     resolved_ids = [open_report.id for open_report in open_reports]
     for open_report in open_reports:
-        report_service.mark_resolved(open_report, moderator, Report.OUTCOME_ACTION_TAKEN)
+        report_service.mark_resolved(
+            open_report, moderator, Report.OUTCOME_ACTION_TAKEN, f"Post removed: {reason}"
+        )
     db.session.add(
         AdminAction(
             action_type="remove_item" if is_item else "remove_request",
@@ -60,6 +74,8 @@ def remove_reported_post(report, moderator, reason):
 
     for resolved_id in resolved_ids:
         report_service.log_resolved(resolved_id, moderator, Report.OUTCOME_ACTION_TAKEN)
+    if author.is_deleted:
+        return
     try:
         send_post_removed_email(author, title, reason)
     except Exception:

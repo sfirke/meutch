@@ -100,5 +100,5 @@ EVENT_CONTEXT_KEYS = {
     ),
     REPORT_CREATED: frozenset({"target_type", "reason"}),
     REPORT_RESOLVED: frozenset({"outcome"}),
-    CIRCLE_EDITED_BY_MODERATOR: frozenset({"old_name"}),
+    CIRCLE_EDITED_BY_MODERATOR: frozenset({"old_name", "old_circle_type"}),
 }

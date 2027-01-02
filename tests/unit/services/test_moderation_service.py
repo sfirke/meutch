@@ -1,9 +1,10 @@
+from concurrent.futures.thread import ThreadPoolExecutor
 from unittest.mock import patch
 
 import pytest
 
 from app import db
-from app.models import AdminAction, Item, Report
+from app.models import AdminAction, Item, Report, User
 from app.services import moderation_service
 from app.services.exceptions import AuthorizationError, ConflictError, InvalidActionError
 from tests.factories import (
@@ -75,6 +76,7 @@ def test_removal_resolves_every_open_report_on_that_post(admin):
         assert report.status == Report.STATUS_RESOLVED
         assert report.outcome == Report.OUTCOME_ACTION_TAKEN
         assert report.resolved_by_id == admin.id
+        assert report.resolution_note == "Post removed: Not allowed"
     assert unrelated.status == Report.STATUS_OPEN
 
 
@@ -137,3 +139,49 @@ def test_post_is_still_removed_when_email_fails(admin):
     with patch("app.utils.email.send_email", side_effect=RuntimeError("mail is down")):
         moderation_service.remove_reported_post(report, admin, "Not allowed")
     assert db.session.get(Item, report.target_id) is None
+
+
+def test_removal_keeps_what_another_admin_is_recording(app, admin):
+    item, other_admin = ItemFactory(), UserFactory(is_admin=True)
+    mine, theirs = ReportFactory(item=item), ReportFactory(item=item)
+    db.session.commit()
+    mine_id, admin_id = mine.id, admin.id
+    resolve_theirs = (
+        db.update(Report)
+        .where(Report.id == theirs.id)
+        .values(
+            status=Report.STATUS_RESOLVED,
+            outcome=Report.OUTCOME_NO_ACTION,
+            resolved_by_id=other_admin.id,
+        )
+    )
+    db.session.commit()
+
+    def remove():
+        with app.app_context():
+            moderation_service.remove_reported_post(
+                db.session.get(Report, mine_id), db.session.get(User, admin_id), "Not allowed"
+            )
+
+    with ThreadPoolExecutor() as pool:
+        with db.engine.begin() as connection:
+            connection.execute(resolve_theirs)
+            removal = pool.submit(remove)
+            # The removal has to wait for this transaction.
+            with pytest.raises(TimeoutError):
+                removal.result(timeout=0.5)
+        removal.result(timeout=10)
+
+    db.session.expire_all()
+    assert mine.outcome == Report.OUTCOME_ACTION_TAKEN
+    assert theirs.outcome == Report.OUTCOME_NO_ACTION
+    assert theirs.resolved_by_id == other_admin.id
+
+
+def test_no_email_to_an_author_who_deleted_their_account(admin):
+    _, report = _request_report()
+    report.reported_user.is_deleted = True
+    db.session.commit()
+    with patch("app.utils.email.send_email", return_value=True) as send_email:
+        moderation_service.remove_reported_post(report, admin, "Not allowed")
+    send_email.assert_not_called()

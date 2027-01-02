@@ -527,7 +527,10 @@ class TestSiteAdminEdits:
         ).all()
 
     def test_site_admin_outside_the_circle_can_edit_it(self, db_session):
-        site_admin, circle = UserFactory(is_admin=True), CircleFactory(name="Rude name")
+        site_admin, circle = (
+            UserFactory(is_admin=True),
+            CircleFactory(name="Rude name", circle_type="open"),
+        )
         db.session.commit()
 
         self._rename(circle, site_admin)
@@ -535,7 +538,7 @@ class TestSiteAdminEdits:
         assert circle.name == "Better name"
         (event,) = self._edit_events()
         assert event.target_id == circle.id
-        assert event.context == {"old_name": "Rude name"}
+        assert event.context == {"old_name": "Rude name", "old_circle_type": "open"}
 
     @pytest.mark.parametrize("is_site_admin", [False, True])
     def test_circle_admins_own_edit_is_not_logged(self, db_session, is_site_admin):
