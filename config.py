@@ -316,7 +316,7 @@ class Config:
     # says whether an address has an account. Matches the API's recovery limit.
     AUTH_RECOVERY_RATE_LIMIT = os.environ.get("AUTH_RECOVERY_RATE_LIMIT", "5 per hour")
 
-    # Reports sent from the website, counted per member. Each one emails every admin.
+    # Reports, counted per member on the website and in the API separately. Each one emails every admin.
     REPORT_RATE_LIMIT = os.environ.get("REPORT_RATE_LIMIT", "20 per hour")
 
     JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY") or SECRET_KEY
