@@ -40,7 +40,7 @@
         {% elif is_unclaimed_giveaway %}
             <p>If you gave <strong>{{ item.name }}</strong> away, mark it as rehomed instead. That keeps a record of what your community has shared.</p>
             {% if message_count > 0 %}
-                <p>If it went to someone who messaged you here, open your conversation with them and use "Give item to this user".</p>
+                <p>If it went to someone who messaged you here, open your conversation with them and use "Give item to this user" instead. "Mark as rehomed" doesn't record who got it.</p>
             {% endif %}
         {% else %}
             <p>This will permanently delete <strong>{{ item.name }}</strong>.</p>
@@ -53,9 +53,9 @@
         {% endif %}
 
         {% if not is_blocked_delete %}
-            <p class="text-muted small">{{ "Deleting can't be undone." if is_unclaimed_giveaway else "This can't be undone." }}</p>
+            <p class="text-muted small">{{ "Neither choice can be undone." if is_unclaimed_giveaway else "This can't be undone." }}</p>
         {% endif %}
-    {% elif is_unclaimed_giveaway %}
+    {% elif is_unclaimed_giveaway and not is_blocked_delete %}
         <form action="{{ url_for('main.delete_item', item_id=item.id) }}" method="post">
             {{ item_delete_form.hidden_tag() }}
             <button type="submit" class="btn btn-outline-danger">Delete item</button>
