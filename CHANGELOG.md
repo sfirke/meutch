@@ -13,6 +13,7 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 
 ### API Development
 - Added `PUT` and `DELETE /api/v1/me/push-device` to turn push notifications on or off for a login session, and `push_replaces_email` in `/api/v1/me/settings` ([#665](https://github.com/sfirke/meutch/pull/665)).
+- Added `POST /api/v1/items/<id>/share-link` and `GET /api/v1/items/shared` so the mobile app can make and open 30-day links to loan items. Item details, loan requests and messages accept a `share_token`, so someone with a link can ask to borrow the item without sharing a circle with its owner ([#660](https://github.com/sfirke/meutch/pull/660)).
 
 # 2026
 
@@ -42,7 +43,6 @@ Stay up on what's happening with Meutch. Improvements are constantly pushed to t
 - Added `GET /api/v1/categories/<id>/items` and `GET /api/v1/tags/<id>/items` so the mobile app can list the items in a category or with a tag, like the website ([#659](https://github.com/sfirke/meutch/pull/659)).
 - `GET /api/v1/messages/<id>` now returns `can_reply`, which is false for automated messages. Replying to one returns a 400 ([#654](https://github.com/sfirke/meutch/pull/654)).
 - Added `GET /api/v1/circles/<id>/join-requests` so circle admins can review pending join requests in the mobile app. Circle details now also say whether the circle has a location ([#637](https://github.com/sfirke/meutch/pull/637)).
-- Added `POST /api/v1/items/<id>/share-link` and `GET /api/v1/items/shared` so the mobile app can make and open 30-day links to loan items. Item details, loan requests and messages accept a `share_token`, so someone with a link can ask to borrow the item without sharing a circle with its owner ([#660](https://github.com/sfirke/meutch/pull/660)).
 - `POST /api/v1/auth/register` now requires `age_confirm: true`, the same age confirmation the website's sign up form asks for ([#642](https://github.com/sfirke/meutch/pull/642)).
 - Added `GET /api/v1/circles/recommendations` so the mobile app can suggest circles to join during onboarding, ranked the same way as the website (nearby regional circles first), with the join button label and a short summary of what members are sharing ([#642](https://github.com/sfirke/meutch/pull/642)).
 - `GET /api/v1/circles/<id>` now shows a secret circle to a signed-in member who isn't in it yet, like the website does when someone opens a shared link, so they can ask to join. They see the circle but not its members, and secret circles still never appear in any list or search ([#642](https://github.com/sfirke/meutch/pull/642)).
