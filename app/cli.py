@@ -1859,20 +1859,28 @@ def maintenance():
 @maintenance.command("prune")
 @with_appcontext
 def prune():
-    """Delete activity log entries older than ACTIVITY_LOG_RETENTION_DAYS."""
-    from app.models import ActivityLog
+    """Delete activity log entries and resolved reports past their retention windows."""
+    from app.models import ActivityLog, Report
 
-    retention_days = current_app.config["ACTIVITY_LOG_RETENTION_DAYS"]
-    if retention_days < 1:
-        raise click.ClickException("ACTIVITY_LOG_RETENTION_DAYS must be at least 1.")
+    windows = [
+        ("ACTIVITY_LOG_RETENTION_DAYS", ActivityLog.occurred_at, "activity log entries"),
+        ("REPORT_RETENTION_DAYS", Report.resolved_at, "resolved reports"),
+    ]
+    for setting, _, _ in windows:
+        if current_app.config[setting] < 1:
+            raise click.ClickException(f"{setting} must be at least 1.")
 
-    # occurred_at is stored without a timezone.
-    cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=retention_days)
-    deleted = ActivityLog.query.filter(ActivityLog.occurred_at < cutoff).delete(
-        synchronize_session=False
-    )
+    # Both columns are stored without a timezone.
+    now = datetime.now(UTC).replace(tzinfo=None)
+    for setting, column, label in windows:
+        days = current_app.config[setting]
+        deleted = (
+            db.session.query(column.class_)
+            .filter(column < now - timedelta(days=days))
+            .delete(synchronize_session=False)
+        )
+        click.echo(f"Deleted {deleted} {label} older than {days} days.")
     db.session.commit()
-    click.echo(f"Deleted {deleted} activity log entries older than {retention_days} days.")
 
 
 @click.group()

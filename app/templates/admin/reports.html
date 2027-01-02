@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "components/empty.html" import empty_state %}
+
+{% block title %}Reports{% endblock %}
+
+{% block content %}
+<div>
+    <div class="mb-4">
+        <h1>Admin</h1>
+        <p class="text-muted">Platform administration and user management</p>
+    </div>
+
+    {% include "admin/_tab_bar.html" %}
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="h5 mb-0">Reports</h2>
+        </div>
+        <div class="card-body">
+            {% if reports.items %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>When</th>
+                                <th>Reason</th>
+                                <th>What</th>
+                                <th>About</th>
+                                <th>From</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for report in reports.items %}
+                                <tr>
+                                    <td class="text-nowrap">{{ report.created_at|utc_timestamp('compact') }}</td>
+                                    <td><a href="{{ url_for('admin.report_detail', report_id=report.id) }}">{{ report.reason_label }}</a></td>
+                                    <td>{{ 'Person' if report.target_type == 'user' else report.target_type|capitalize }}</td>
+                                    <td>{{ report.reported_user.full_name if report.reported_user else report.snapshot['name'] }}</td>
+                                    <td>{{ report.reporter.full_name }}</td>
+                                    <td>{% if report.status == 'open' %}<strong>Open</strong>{% else %}<span class="text-muted">Resolved</span>{% endif %}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% if reports.pages > 1 %}
+                    <nav aria-label="Reports pagination" class="d-flex justify-content-between">
+                        {% if reports.has_prev %}<a href="{{ url_for('admin.reports', page=reports.prev_num) }}">Previous</a>{% endif %}
+                        <span class="text-muted">Page {{ reports.page }} of {{ reports.pages }}</span>
+                        {% if reports.has_next %}<a href="{{ url_for('admin.reports', page=reports.next_num) }}">Next</a>{% endif %}
+                    </nav>
+                {% endif %}
+            {% else %}
+                {{ empty_state("No reports. All quiet.", heading="h3") }}
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

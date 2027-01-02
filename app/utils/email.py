@@ -1501,11 +1501,13 @@ def send_report_notification_email(report):
         facts.append(("About", f"{report.reported_user.full_name} ({report.reported_user.email})"))
     details = report.details or "None given."
     snapshot_text = _report_snapshot_text(report.snapshot)
+    report_url = url_for("admin.report_detail", report_id=report.id, _external=True)
 
     subject = f"Meutch report: {report.reason_label}"
     text_content = (
         "\n".join(f"{label}: {value}" for label, value in facts)
         + f"\n\nDetails:\n{details}\n\nWhat was reported:\n{snapshot_text}\n"
+        + f"\nReview it: {report_url}\n"
     )
     facts_html = "".join(
         f"<p><strong>{label}:</strong> {escape(value)}</p>\n" for label, value in facts
@@ -1519,6 +1521,7 @@ def send_report_notification_email(report):
         f'<p style="white-space: pre-line;">{escape(details)}</p>\n'
         "<h3>What was reported</h3>\n"
         f'<p style="white-space: pre-line;">{escape(snapshot_text)}</p>\n'
+        f'<p><a href="{report_url}">Review this report</a></p>\n'
         "</body>\n</html>\n"
     )
 
