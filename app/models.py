@@ -1515,3 +1515,77 @@ class AnnouncementDismissal(db.Model):
 
     def __repr__(self):
         return f"<AnnouncementDismissal {self.user_id} {self.announcement_id}>"
+
+
+class Report(db.Model):
+    """A member's report of a post, message, circle or person, for admins to review."""
+
+    __tablename__ = "report"
+
+    TARGET_ITEM = "item"
+    TARGET_REQUEST = "request"
+    TARGET_MESSAGE = "message"
+    TARGET_CIRCLE = "circle"
+    TARGET_USER = "user"
+    TARGET_TYPES = (TARGET_ITEM, TARGET_REQUEST, TARGET_MESSAGE, TARGET_CIRCLE, TARGET_USER)
+
+    REASONS = {
+        "harassment": "Harassment or hate",
+        "sexual_content": "Sexual content",
+        "prohibited_item": "Something that isn't allowed on Meutch",
+        "scam": "Scam or misleading",
+        "spam": "Spam",
+        "other": "Something else",
+    }
+
+    STATUS_OPEN = "open"
+    STATUS_RESOLVED = "resolved"
+
+    OUTCOME_ACTION_TAKEN = "action_taken"
+    OUTCOME_NO_ACTION = "no_action"
+
+    id = db.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    reporter_id = db.Column(UUID(as_uuid=True), db.ForeignKey("users.id"), nullable=False)
+    # Null only for circles, which belong to no single member.
+    reported_user_id = db.Column(
+        UUID(as_uuid=True), db.ForeignKey("users.id"), nullable=True, index=True
+    )
+    # Not a foreign key, so the report outlives the post.
+    target_type = db.Column(db.String(32), nullable=False)
+    target_id = db.Column(UUID(as_uuid=True), nullable=False)
+    reason = db.Column(db.String(32), nullable=False)
+    details = db.Column(db.Text, nullable=True)
+    snapshot = db.Column(JSONB, nullable=False)
+    status = db.Column(
+        db.String(16), default=STATUS_OPEN, server_default=STATUS_OPEN, nullable=False
+    )
+    outcome = db.Column(db.String(32), nullable=True)
+    resolution_note = db.Column(db.Text, nullable=True)
+    resolved_by_id = db.Column(UUID(as_uuid=True), db.ForeignKey("users.id"), nullable=True)
+    created_at = db.Column(
+        db.DateTime, default=func.now(), server_default=func.now(), nullable=False
+    )
+    resolved_at = db.Column(db.DateTime, nullable=True)
+
+    reporter = db.relationship("User", foreign_keys=[reporter_id])
+    reported_user = db.relationship("User", foreign_keys=[reported_user_id])
+    resolved_by = db.relationship("User", foreign_keys=[resolved_by_id])
+
+    __table_args__ = (
+        db.Index(
+            "uq_report_open_per_target",
+            "reporter_id",
+            "target_type",
+            "target_id",
+            unique=True,
+            postgresql_where=db.text("status = 'open'"),
+        ),
+        db.Index("ix_report_status_created_at", "status", "created_at"),
+    )
+
+    @property
+    def reason_label(self):
+        return self.REASONS[self.reason]
+
+    def __repr__(self):
+        return f"<Report {self.target_type}:{self.target_id} {self.status}>"
