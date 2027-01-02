@@ -1530,3 +1530,28 @@ def send_report_notification_email(report):
             current_app.logger.error(
                 "Failed to email admin %s about report %s", moderator.id, report.id
             )
+
+
+def send_post_removed_email(author, post_title, reason):
+    """Tell a member that an admin removed their post, and why."""
+    terms_url = url_for("main.terms", _external=True)
+    contact_url = url_for("main.contact", _external=True)
+    subject = "Your post on Meutch was removed"
+    text_content = (
+        f"Hello {author.first_name},\n\n"
+        f'An admin removed your post "{post_title}" from Meutch.\n\n'
+        f"Reason: {reason}\n\n"
+        f"You can read what's allowed on Meutch here: {terms_url}\n"
+        f"If you think this was a mistake, contact us: {contact_url}\n"
+    )
+    html_content = (
+        '<html>\n<body style="font-family: Arial, sans-serif; max-width: 600px; '
+        'margin: 0 auto; padding: 20px;">\n'
+        f"<p>Hello {escape(author.first_name)},</p>\n"
+        f"<p>An admin removed your post <strong>{escape(post_title)}</strong> from Meutch.</p>\n"
+        f'<p style="white-space: pre-line;">Reason: {escape(reason)}</p>\n'
+        f'<p>You can read <a href="{terms_url}">what\'s allowed on Meutch</a>. If you think this '
+        f'was a mistake, <a href="{contact_url}">contact us</a>.</p>\n'
+        "</body>\n</html>\n"
+    )
+    return send_email(author.email, subject, text_content, html_content)

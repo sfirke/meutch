@@ -58,8 +58,22 @@
         </ul>
     {% endif %}
 
+    {% if can_remove %}
+        <section class="card mb-4">
+            <div class="card-body">
+                <h2 class="h5">Remove this post</h2>
+                <p class="text-muted">This can't be undone.{% if report.target_type == 'item' %} Conversations about the item are deleted too.{% endif %} It also resolves every open report about this post.</p>
+                <form method="post" action="{{ url_for('admin.remove_reported_post', report_id=report.id) }}" novalidate>
+                    {{ remove_form.hidden_tag() }}
+                    {{ form_field(remove_form.reason, rows="2", help=report.reported_user.first_name ~ " will get this by email. They won't be told who reported them.") }}
+                    <button type="submit" class="btn btn-outline-danger">Remove post</button>
+                </form>
+            </div>
+        </section>
+    {% endif %}
+
     {% if report.status == 'open' %}
-        <h2 class="h5">Resolve</h2>
+        <h2 class="h5">Resolve{% if can_remove %} without removing{% endif %}</h2>
         <form method="post" action="{{ url_for('admin.resolve_report', report_id=report.id) }}" novalidate>
             {{ resolve_form.hidden_tag() }}
             {{ radio_field(resolve_form.outcome) }}

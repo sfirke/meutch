@@ -8,9 +8,9 @@ from sqlalchemy.orm import joinedload
 
 from app.admin import bp
 from app.auth.decorators import moderator_required
-from app.forms_reports import ResolveReportForm
+from app.forms_reports import RemovePostForm, ResolveReportForm
 from app.models import Report
-from app.services import report_service
+from app.services import moderation_service, report_service
 from app.services.exceptions import ServiceError
 
 REPORTS_PER_PAGE = 20
@@ -51,7 +51,7 @@ def reports():
     return render_template("admin/reports.html", active_tab="reports", reports=pagination)
 
 
-def _render_report(report, resolve_form):
+def _render_report(report, *, resolve_form=None, remove_form=None):
     original = report_service.get_original(report)
     original_url = None
     if original is not None and report_service.can_open_original(report, original, current_user):
@@ -75,7 +75,11 @@ def _render_report(report, resolve_form):
         original_deleted=original is None,
         original_url=original_url,
         other_reports=other_reports,
-        resolve_form=resolve_form,
+        resolve_form=resolve_form or ResolveReportForm(formdata=None),
+        remove_form=remove_form or RemovePostForm(formdata=None),
+        can_remove=original is not None
+        and report.status == Report.STATUS_OPEN
+        and report.target_type in moderation_service.REMOVABLE_TYPES,
     )
 
 
@@ -83,7 +87,7 @@ def _render_report(report, resolve_form):
 @moderator_required
 def report_detail(report_id):
     """Show one report with the copy of what was reported."""
-    return _render_report(_get_report_or_404(report_id), ResolveReportForm())
+    return _render_report(_get_report_or_404(report_id))
 
 
 @bp.route("/reports/<uuid:report_id>/resolve", methods=["POST"])
@@ -93,7 +97,7 @@ def resolve_report(report_id):
     report = _get_report_or_404(report_id)
     form = ResolveReportForm()
     if not form.validate_on_submit():
-        return _render_report(report, form)
+        return _render_report(report, resolve_form=form)
 
     try:
         report_service.resolve_report(report, current_user, form.outcome.data, form.note.data)
@@ -101,4 +105,22 @@ def resolve_report(report_id):
         flash(str(exc), exc.flash_category)
     else:
         flash("Report resolved.", "success")
+    return redirect(url_for("admin.report_detail", report_id=report_id))
+
+
+@bp.route("/reports/<uuid:report_id>/remove-post", methods=["POST"])
+@moderator_required
+def remove_reported_post(report_id):
+    """Remove the reported item or request."""
+    report = _get_report_or_404(report_id)
+    form = RemovePostForm()
+    if not form.validate_on_submit():
+        return _render_report(report, remove_form=form)
+
+    try:
+        moderation_service.remove_reported_post(report, current_user, form.reason.data.strip())
+    except ServiceError as exc:
+        flash(str(exc), exc.flash_category)
+    else:
+        flash("The post has been removed.", "success")
     return redirect(url_for("admin.report_detail", report_id=report_id))

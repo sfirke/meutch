@@ -6,7 +6,7 @@ from unittest.mock import patch
 import pytest
 
 from app import db
-from app.models import Report
+from app.models import Item, Report
 from app.services import item_service, report_service
 from app.services.exceptions import AuthorizationError, ConflictError
 from conftest import login_user
@@ -134,3 +134,30 @@ def test_report_email_links_to_the_report(admin):
     _, _, text, html = send_email.call_args.args
     assert f"/admin/reports/{report.id}" in text
     assert f"/admin/reports/{report.id}" in html
+
+
+def test_remove_post_requires_a_reason(client, admin):
+    report = ReportFactory()
+    db.session.commit()
+    path = f"/admin/reports/{report.id}/remove-post"
+
+    assert client.post(path, data={"reason": " "}).status_code == 200
+    assert db.session.get(Item, report.target_id) is not None
+
+    response = client.post(path, data={"reason": "Not allowed"}, follow_redirects=True)
+    assert b"The post has been removed." in response.data
+    assert db.session.get(Item, report.target_id) is None
+
+
+def test_removal_is_offered_only_while_there_is_a_post_to_remove(client, admin):
+    person = UserFactory()
+    about_person = ReportFactory(
+        reported_user=person, target_type=Report.TARGET_USER, target_id=person.id
+    )
+    about_item = ReportFactory()
+    db.session.commit()
+
+    assert "remove-post" in _page(client, f"/admin/reports/{about_item.id}")
+    assert "remove-post" not in _page(client, f"/admin/reports/{about_person.id}")
+    report_service.resolve_report(about_item, admin, Report.OUTCOME_NO_ACTION)
+    assert "remove-post" not in _page(client, f"/admin/reports/{about_item.id}")

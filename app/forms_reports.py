@@ -35,3 +35,12 @@ class ResolveReportForm(FlaskForm):
     )
     note = TextAreaField("Note for other admins (optional)", validators=[Length(max=2000)])
     submit = SubmitField("Resolve report")
+
+
+class RemovePostForm(FlaskForm):
+    """Why an admin is removing a post; the author is emailed this."""
+
+    reason = TextAreaField(
+        "Reason",
+        validators=[DataRequired(message="Please give a reason."), Length(max=500)],
+    )
