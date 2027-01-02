@@ -191,7 +191,10 @@ IOS_APP_ID=XXXXXXXXXX.com.meutch.app
 ANDROID_CERT_FINGERPRINTS=AA:BB:...
 ```
 
-With these set, a phone that has the app opens `/share/...` links in it instead of the browser. The site serves them at `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`, which return 404 while unset. Neither value is secret. In the mobile repo, `eas credentials` shows both.
+With these set, a phone that has the app opens `/share/...` links in it instead of the browser. The site serves them at `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`, which return 404 while unset. Neither value is secret.
+
+- `IOS_APP_ID`: in the mobile repo, `eas credentials` shows the Apple team ID.
+- `ANDROID_CERT_FINGERPRINTS`: use the app signing key's SHA-256 from Play Console's app signing page. Google re-signs Play installs, so the upload key shown by `eas credentials` won't match them. Add that one too only if you install builds directly from EAS.
 
 ### Optional: Deployed Commit
 
