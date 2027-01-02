@@ -121,7 +121,7 @@ def create_app(config_class=None):
 
     # Register CLI commands
     try:
-        from app.cli import api, check_loan_reminders, impact, push, seed, user
+        from app.cli import api, check_loan_reminders, impact, maintenance, push, seed, user
 
         app.cli.add_command(seed)
         app.cli.add_command(user)
@@ -129,6 +129,7 @@ def create_app(config_class=None):
         app.cli.add_command(check_loan_reminders)
         app.cli.add_command(impact)
         app.cli.add_command(push)
+        app.cli.add_command(maintenance)
     except ImportError as e:
         print(f"Warning: Could not import CLI commands: {e}")
 
